@@ -7,40 +7,40 @@
 <title>Indique e Ganhe | E&E Contabilidade</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baskervville:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baskervville:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --verde:#123b2a; --verde-p:#092a20; --verde-s:#315b47; --ouro:#b8964d; --ouro-c:#d2b66d;
-  --off:#f7f4ed; --quente:#eae6dd; --graf:#222823; --branco:#fff; --erro:#9b3b2e;
+  --verde:#142c24; --verde-p:#10231d; --verde-s:#315b47; --ouro:#95713c; --ouro-c:#e4c58a;
+  --off:#f8f5ed; --quente:#eee9dd; --graf:#222823; --branco:#fff; --erro:#9b3b2e;
   --serif:"Baskervville",Georgia,serif; --sans:"Manrope",system-ui,sans-serif;
-  --sombra:0 10px 30px -14px rgba(9,42,32,.3);
+  --linha:#d6d4c7;
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:var(--sans);background:var(--off);color:var(--graf);font-size:15px;line-height:1.5}
+body{margin:0;font-family:var(--sans);background:var(--off);color:var(--graf);font-size:16px;line-height:1.55}
 h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;color:var(--verde-p)}
 button,input,select{font:inherit}
-header{background:var(--branco);border-bottom:1px solid var(--quente);position:sticky;top:0;z-index:5}
+header{background:var(--off);border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:5}
 .topo{max-width:1100px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .topo img{height:52px;width:auto;display:block}
 .topo .tit{font-family:var(--serif);font-size:1.25rem;color:var(--verde-p);padding-left:20px;border-left:1px solid var(--quente)}
 nav{margin-left:auto;display:flex;gap:4px}
-nav button{background:none;border:0;padding:9px 16px;border-radius:999px;cursor:pointer;color:var(--verde-s);font-weight:600}
+nav button{background:none;border:0;padding:9px 16px;border-radius:3px;cursor:pointer;color:var(--verde-s);font-weight:650}
 nav button.on{background:var(--verde);color:var(--ouro-c)}
 nav button:not(.on):hover{background:var(--quente)}
 nav .n{display:inline-block;background:var(--ouro);color:var(--verde-p);border-radius:999px;font-size:.72rem;padding:0 7px;margin-left:6px}
-main{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
-.aviso{background:var(--verde);color:var(--off);border-radius:10px;padding:10px 16px;font-size:.88rem;margin-bottom:22px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
-.aviso b{color:var(--ouro-c)}
-.aviso button{background:none;border:1px solid rgba(210,182,109,.5);color:var(--ouro-c);border-radius:999px;padding:4px 14px;cursor:pointer;font-size:.82rem}
+main{max-width:1100px;margin:0 auto;padding:36px 20px 60px}
+.aviso{background:var(--quente);color:var(--graf);border-left:2px solid var(--ouro);padding:10px 16px;font-size:.88rem;margin-bottom:22px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.aviso b{color:var(--verde-p)}
+.aviso button{background:none;border:1px solid var(--ouro);color:var(--verde-p);border-radius:3px;padding:7px 14px;cursor:pointer;font-size:.82rem}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
-.kpi{background:var(--branco);border-radius:10px;padding:18px 20px;box-shadow:var(--sombra)}
+.kpi{background:var(--branco);border:1px solid var(--linha);border-radius:3px;padding:16px clamp(10px, 2vw, 22px)}
 .kpi small{color:var(--verde-s);font-weight:600;font-size:.76rem;letter-spacing:.04em;text-transform:uppercase}
-.kpi strong{display:block;font-family:var(--serif);font-weight:400;font-size:1.9rem;color:var(--verde-p);margin-top:4px}
-.kpi span{font-size:.82rem;color:#6b756d}
+.kpi strong{display:block;font-family:var(--serif);font-weight:400;font-size:clamp(1.45rem, 3vw, 2.65rem);color:var(--verde-p);margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi span{font-size:.82rem;color:#505b53}
 .kpi.dest{background:var(--verde)} .kpi.dest small,.kpi.dest span{color:var(--ouro-c)} .kpi.dest strong{color:var(--off)}
-.card{background:var(--branco);border-radius:10px;padding:22px;box-shadow:var(--sombra);margin-bottom:18px}
-.card h2{font-size:1.4rem;margin-bottom:4px}
-.card .sub{color:#6b756d;font-size:.86rem;margin:0 0 16px}
+.card{background:var(--branco);border:1px solid var(--linha);border-radius:3px;padding:clamp(15px, 3vw, 30px);margin-bottom:18px}
+.card h2{font-size:clamp(1.65rem, 2.5vw, 2.2rem);margin-bottom:6px}
+.card .sub{color:#505b53;font-size:.86rem;margin:0 0 16px}
 table{width:100%;border-collapse:collapse}
 th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--verde-s);padding:8px 10px;border-bottom:1px solid var(--quente)}
 td{padding:11px 10px;border-bottom:1px solid var(--off);vertical-align:middle}
@@ -48,21 +48,21 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 tr:last-child td{border-bottom:0}
 .tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.76rem;font-weight:600;white-space:nowrap}
 .t-contato{background:#ece8dc;color:#6b6450} .t-fechou{background:#f3ead0;color:#7a5f20} .t-pagou{background:#e1ece4;color:var(--verde)} .t-final{background:var(--verde);color:var(--ouro-c)}
-.vazio{color:#6b756d;padding:18px 0;text-align:center}
+.vazio{color:#505b53;padding:18px 0;text-align:center}
 form{display:grid;grid-template-columns:1.5fr 1.2fr 1.5fr 1fr auto;gap:10px;align-items:end}
 label{display:block;font-size:.76rem;font-weight:600;color:var(--verde-s);margin-bottom:4px}
-input,select{width:100%;padding:10px 12px;border:1px solid #d6d1c4;border-radius:8px;background:var(--off);color:var(--graf)}
+input,select{width:100%;padding:10px 12px;border:1px solid #d6d1c4;border-radius:3px;background:var(--off);color:var(--graf)}
 input:focus,select:focus{outline:2px solid var(--ouro);border-color:transparent}
-.btn{background:var(--verde);color:var(--ouro-c);border:0;border-radius:999px;padding:11px 22px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn{background:var(--verde);color:var(--ouro-c);border:0;border-radius:3px;padding:11px 22px;font-weight:700;cursor:pointer;white-space:nowrap}
 .btn:hover{background:var(--verde-p)}
-.mini{background:none;border:1px solid #d6d1c4;border-radius:999px;padding:5px 13px;font-size:.8rem;cursor:pointer;color:var(--verde-s);white-space:nowrap}
+.mini{background:none;border:1px solid #d6d1c4;border-radius:3px;padding:7px 13px;font-size:.8rem;cursor:pointer;color:var(--verde-s);white-space:nowrap}
 .mini:hover{background:var(--quente)}
 .mini.prim{background:var(--verde);border-color:var(--verde);color:var(--ouro-c);font-weight:600}
 .mini.prim:hover{background:var(--verde-p)}
 .dev{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid var(--off)}
 .dev:last-child{border-bottom:0}
 .dev .valor{font-family:var(--serif);font-size:1.5rem;color:var(--verde-p)}
-.dev small{color:#6b756d;display:block}
+.dev small{color:#505b53;display:block}
 .dev .acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .prog{height:8px;background:var(--quente);border-radius:999px;overflow:hidden;min-width:120px}
 .prog i{display:block;height:100%;background:var(--ouro)}
@@ -71,19 +71,28 @@ input:focus,select:focus{outline:2px solid var(--ouro);border-color:transparent}
 .regras div{width:170px}
 .passos{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:.84rem;color:var(--verde-s)}
 .passos span{background:var(--quente);border-radius:999px;padding:3px 12px}
-#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--verde);color:var(--ouro-c);padding:10px 20px;border-radius:999px;font-size:.88rem;opacity:0;pointer-events:none;transition:.25s}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--verde);color:var(--ouro-c);padding:10px 20px;border-radius:999px;font-size:.88rem;opacity:0;pointer-events:none;transition:opacity 160ms ease-out}
 #toast.on{opacity:1}
 @media(max-width:860px){
   .kpis{grid-template-columns:1fr 1fr}
-  form{grid-template-columns:1fr 1fr}.topo .tit{display:none}nav{margin-left:0;width:100%}
+  form{grid-template-columns:1fr 1fr}nav{margin-left:0;width:100%;flex-wrap:wrap}.topo{gap:8px 14px}
   .card{overflow-x:auto}.dev{grid-template-columns:1fr}.dev .acoes{justify-content:flex-start}
 }
+@media(max-width:450px){
+  main{padding-inline:15px}
+  .kpis{gap:8px}
+  .kpi{min-width:0}
+  nav button{padding-inline:10px}
+  form{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+:focus-visible{outline:2px solid var(--ouro);outline-offset:3px}
 </style>
 </head>
 <body>
 <header><div class="topo">
   <img src="../imagens/web/logo.png" alt="E&E Contabilidade">
-  <div class="tit">Indique e Ganhe</div>
+  <h1 class="tit">Indique e Ganhe</h1>
   <nav id="nav">
     <button data-v="pagar" class="on">A pagar</button>
     <button data-v="indicacoes">Indicações</button>
@@ -132,11 +141,11 @@ function pagar(){
   document.querySelector("[data-v=pagar]").innerHTML=`A pagar${dev.length?`<span class="n">${dev.length}</span>`:""}`;
   document.getElementById("v-pagar").innerHTML=`<div class="card"><h2>Recompensas a pagar</h2>
     <p class="sub">O indicado pagou o primeiro honorário. A recompensa é esse valor inteiro, enviado por Pix a quem indicou.</p>
-    ${dev.length?dev.map(i=>{const p=pessoa(i.ind);return`<div class="dev"><div><b>${esc(p.nome)}</b> <span style="color:#6b756d">indicou ${esc(i.nome)}</span>
+    ${dev.length?dev.map(i=>{const p=pessoa(i.ind);return`<div class="dev"><div><b>${esc(p.nome)}</b> <span style="color:#505b53">indicou ${esc(i.nome)}</span>
       <small>Pix: ${esc(p.pix||"não informado")} · 1º honorário pago em ${dm(i.data)}</small></div>
       <div class="acoes"><span class="valor">${brl(i.hon)}</span>
       <button class="mini" data-copiar="${i.id}">Copiar mensagem</button>
-      <button class="mini prim" data-avancar="${i.id}">Marcar como pago</button></div></div>`}).join(""):`<div class="vazio">Nenhuma recompensa pendente. 🎉</div>`}
+      <button class="mini prim" data-avancar="${i.id}">Marcar como pago</button></div></div>`}).join(""):`<div class="vazio">Nenhuma recompensa pendente.</div>`}
   </div>`;
   document.querySelectorAll("[data-copiar]").forEach(b=>b.onclick=()=>{
     const i=S.indicacoes.find(x=>x.id==b.dataset.copiar),p=pessoa(i.ind);
@@ -160,11 +169,11 @@ function indicacoes(){
     </form></div>
   <div class="card"><h2>Indicações</h2>
     <div class="passos"><span>1. Em contato</span><span>2. Contrato fechado</span><span>3. Pagou 1º honorário</span><span>4. Recompensa paga</span></div>
-    <p class="sub">Avance a etapa conforme o cliente evolui. No passo 3 a recompensa vai para a fila de pagamento.</p>
+    <p class="sub">Atualize a etapa de cada indicação. No passo 3 a recompensa vai para a fila de pagamento.</p>
     ${lista.length?`<table><tr><th>Indicado</th><th>Indicado por</th><th class="num">Honorário</th><th>Etapa</th><th></th></tr>
     ${lista.map(i=>`<tr><td>${esc(i.nome)} <span style="color:#9aa39c;font-size:.8rem">${dm(i.data)}</span></td><td>${esc(pessoa(i.ind).nome)}</td><td class="num">${brl(i.hon)}</td>
       <td><span class="tag t-${i.etapa}">${ETAPAS[i.etapa]}</span></td>
-      <td class="num">${prox[i.etapa]?`<button class="mini" data-avancar="${i.id}">→ ${prox[i.etapa]}</button>`:""}</td></tr>`).join("")}
+      <td class="num">${prox[i.etapa]?`<button class="mini" data-avancar="${i.id}">${prox[i.etapa]}</button>`:""}</td></tr>`).join("")}
     </table>`:`<div class="vazio">Nenhuma indicação registrada ainda. Use o formulário acima.</div>`}</div>`;
   document.getElementById("f").onsubmit=e=>{
     e.preventDefault();const f=new FormData(e.target),nome=f.get("ind").trim();
@@ -190,8 +199,8 @@ function indicadores(){
     </div></div>
   <div class="card"><h2>Indicadores</h2><p class="sub">${S.indicadores.length} pessoas no programa.</p>
     ${rows.length?`<table><tr><th>Pessoa</th><th>Pix</th><th class="num">Indicações</th><th>Progresso até a fidelidade</th><th class="num">Recebido</th><th class="num">Fidelidade/mês</th></tr>
-    ${rows.map(r=>`<tr><td><b>${esc(r.p.nome)}</b></td><td style="color:#6b756d">${esc(r.p.pix||"—")}</td><td class="num">${r.total}</td>
-      <td><div class="prog ${r.fid?"cheio":""}"><i style="width:${Math.min(100,r.n/S.meta*100)}%"></i></div><small style="color:#6b756d">${r.n} de ${S.meta} clientes${r.fid?" · fidelizado":""}</small></td>
+    ${rows.map(r=>`<tr><td><b>${esc(r.p.nome)}</b></td><td style="color:#505b53">${esc(r.p.pix||"—")}</td><td class="num">${r.total}</td>
+      <td><div class="prog ${r.fid?"cheio":""}"><i style="width:${Math.min(100,r.n/S.meta*100)}%"></i></div><small style="color:#505b53">${r.n} de ${S.meta} clientes${r.fid?" · fidelizado":""}</small></td>
       <td class="num">${brl(r.rec)}</td><td class="num">${r.fid?brl(r.bonus):"—"}</td></tr>`).join("")}
     </table>`:`<div class="vazio">Ninguém no programa ainda. Registre a primeira indicação.</div>`}</div>`;
   document.getElementById("meta").onchange=e=>{S.meta=Math.max(1,parseInt(e.target.value)||10);salvar();render()};

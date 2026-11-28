@@ -72,7 +72,7 @@ def header(root="", home=False):
   <div class="container header-inner">
     {logo(root=root, home=home)}
     <nav class="main-nav" id="menu" aria-label="Principal"><ul>{lis}</ul></nav>
-    <a class="btn btn-verde header-cta" data-wa href="{h}#contato">{WA} Falar com uma especialista {ic("arrow")}</a>
+    <a class="btn btn-verde header-cta" data-wa href="{h}#contato">Fale com a E&amp;E</a>
     <button class="nav-toggle" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">{ic("menu")}</button>
   </div>
 </header>'''
@@ -92,9 +92,7 @@ def footer(root="", home=False):
       <div><h4>Informação</h4><ul><li><a href="{h}#reforma">Reforma Tributária</a></li><li><a href="{root}conteudos/index.html">Conteúdos</a></li><li><a href="{h}#aplicativo">Aplicativo</a></li></ul></div>
       <div><h4>Contato</h4><ul>
         <li>Bom Repouso - MG</li>
-        <li><span class="todo" data-contact="whatsapp">[TODO WhatsApp]</span></li>
-        <li><span class="todo" data-contact="email">[TODO e-mail]</span></li>
-        <li><span class="todo" data-contact="instagram">Instagram [TODO]</span></li></ul></div>
+        <li>Bueno Brandão - MG</li></ul></div>
     </div>
     <div class="footer-bottom">
       <span>© <span id="ano">2026</span> {NOME}. Todos os direitos reservados.</span>
@@ -102,7 +100,7 @@ def footer(root="", home=False):
     </div>
   </div>
 </footer>
-<a class="wa-float" data-wa href="{h}#contato" aria-label="Falar pelo WhatsApp">{WA}</a>'''
+<a class="wa-float" hidden data-wa href="{h}#contato" aria-label="Falar pelo WhatsApp">{WA}</a>'''
 
 
 def pagina(titulo, descricao, corpo, root="", extra_head="", classe="", home=False):
@@ -121,7 +119,7 @@ def pagina(titulo, descricao, corpo, root="", extra_head="", classe="", home=Fal
 <meta name="theme-color" content="#123b2a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baskervville:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baskervville:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{root}assets/css/style.css">
 {extra_head}
 </head>
@@ -274,17 +272,15 @@ ICONE_ARTIGO = {"reforma-tributaria-produtor-rural": "compass", "cbs-ibs-agroneg
 
 
 def card_artigo(a, root):
-    k = ARTIGOS.index(a) % 6 + 1
-    return f'''<a class="card-art reveal" href="{root}conteudos/{a["slug"]}.html">
-  <figure class="painel tema-{k}" aria-hidden="true"><span class="painel-ico">{ic(ICONE_ARTIGO[a["slug"]])}</span></figure>
-  <div class="body"><span class="cat">{a["cat"]}</span><h3>{a["titulo"]}</h3><span class="ler">Ler artigo {ic("arrow")}</span></div>
+    return f'''<a class="card-art" href="{root}conteudos/{a["slug"]}.html">
+  <span class="article-icon">{ic(ICONE_ARTIGO[a["slug"]])}</span>
+  <div class="body"><span class="cat">{a["cat"]}</span><h3>{a["titulo"]}</h3><span class="ler">Ler artigo</span></div>
 </a>'''
 
 
 def gerar_artigo(a):
     root = "../"
     corpo = ""
-    lista = None
     for tipo, val in a["corpo"]:
         if tipo == "h2":
             corpo += f"<h2>{val}</h2>\n"
@@ -294,11 +290,10 @@ def gerar_artigo(a):
             corpo += "<ul>" + "".join(f"<li>{i}</li>" for i in val) + "</ul>\n"
     rel = "".join(card_artigo(POR_SLUG[s], root) for s in a["rel"])
     ld = f'''<script type="application/ld+json">{{"@context":"https://schema.org","@type":"Article","headline":"{a["titulo"]}","description":"{a["desc"]}","inLanguage":"pt-BR","author":{{"@type":"Organization","name":"{NOME}"}},"publisher":{{"@type":"Organization","name":"{NOME}"}}}}</script>'''
-    body = f'''<section class="page-hero">
-  <img src="{root}imagens/web/{a["img"]}" alt="" width="1200" height="600">
+    body = f'''<section class="page-hero reading-hero">
   <div class="container">
     <nav class="breadcrumb" aria-label="Você está em"><a href="{root}index.html">Início</a> / <a href="{root}conteudos/index.html">Conteúdos</a> / {a["cat"]}</nav>
-    <span class="eyebrow dourado">{a["cat"]}</span>
+    <span class="eyebrow">{a["cat"]}</span>
     <h1>{a["titulo"]}</h1>
     <p class="lead">{a["lead"]}</p>
   </div>
@@ -310,14 +305,14 @@ def gerar_artigo(a):
     <div class="artigo-cta">
       <h2>Vamos conversar sobre a sua propriedade?</h2>
       <p>Nossa equipe está pronta para entender sua necessidade e orientar você.</p>
-      <a class="btn btn-dourado" data-wa href="{root}index.html#contato">{WA} Falar com uma especialista {ic("arrow")}</a>
+      <a class="btn btn-dourado" data-wa href="{root}index.html#contato">Falar com uma especialista</a>
     </div>
   </div>
 </article>
 <section class="relacionados">
   <div class="container">
     <h2>Continue lendo</h2>
-    <div class="grid-artigos" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">{rel}</div>
+    <div class="grid-artigos">{rel}</div>
   </div>
 </section>'''
     (RAIZ / "conteudos").mkdir(exist_ok=True)
@@ -328,8 +323,8 @@ def gerar_artigo(a):
 def gerar_hub():
     root = "../"
     cards = "".join(card_artigo(a, root) for a in ARTIGOS)
-    body = f"""<section class="page-hero">
-  <img src="{root}imagens/web/reforma-bg.jpg" alt="" width="1200" height="600">
+    body = f"""<section class="page-hero library-hero">
+  <img src="{root}imagens/web/reforma-bg.jpg" alt="" width="1774" height="457">
   <div class="container">
     <nav class="breadcrumb" aria-label="Você está em"><a href="{root}index.html">Início</a> / Conteúdos</nav>
     <span class="eyebrow dourado">ARTIGOS E GUIAS</span>
@@ -350,7 +345,7 @@ def gerar_hub():
 # ---------------------------------------------------------------- páginas legais
 def gerar_legal(arq, titulo, desc, secoes):
     corpo_txt = "".join(f"<h2>{t}</h2>{p}" for t, p in secoes)
-    body = f'''<section class="page-hero"><img src="imagens/web/reforma-bg.jpg" alt="" width="1200" height="600"><div class="container">
+    body = f'''<section class="page-hero reading-hero legal-hero"><div class="container">
   <nav class="breadcrumb" aria-label="Você está em"><a href="index.html">Início</a> / {titulo}</nav><h1>{titulo}</h1></div></section>
 <article class="artigo legal"><div class="container">
   <p class="aviso"><span class="todo">[TODO: texto provisório — revisar com assessoria jurídica e completar dados da empresa antes de publicar]</span></p>
@@ -361,161 +356,147 @@ def gerar_legal(arq, titulo, desc, secoes):
 
 # ---------------------------------------------------------------- home
 SERVICOS = [
-    ("Assessoria ao Produtor Rural", "Apoio contábil, fiscal e tributário para a rotina da propriedade.", "svc-assessoria.jpg", "sprout", "Fotografia de produtor rural colhendo morangos ao pôr do sol", "#contato", "Falar com a E&E"),
-    ("Nota Fiscal Rural", "Orientação e tecnologia para simplificar a emissão de documentos fiscais.", "svc-nota-fiscal.jpg", "file", "Produtor rural usando o celular em plantação de morango", "conteudos/nota-fiscal-produtor-rural.html", "Ler o guia"),
-    ("Gestão Tributária", "Planejamento e acompanhamento tributário para o agronegócio.", "svc-gestao.jpg", "chart", "Estufas agrícolas e plantação em vale do Sul de Minas", "conteudos/planejamento-tributario-agronegocio.html", "Ler o guia"),
-    ("Imposto de Renda", "Atendimento às particularidades fiscais do produtor rural.", "svc-ir.jpg", "user", "Morangos maduros e flores na lavoura", "conteudos/imposto-de-renda-produtor-rural.html", "Ler o guia"),
-    ("Holding Rural", "Planejamento patrimonial e sucessório.", "svc-holding.jpg", "home", "Propriedade rural com montanhas ao fundo durante o pôr do sol", "conteudos/holding-rural-quando-faz-sentido.html", "Ler o guia"),
-    ("Certificado Digital", "Praticidade e segurança para suas obrigações digitais.", "svc-certificado.jpg", "lock", "Produtor com celular em mãos na lavoura", "#contato", "Falar com a E&E"),
+    ("Assessoria ao Produtor Rural", "Apoio contábil, fiscal e tributário para a rotina da propriedade.", "sprout", "#contato", "Falar com a E&E"),
+    ("Nota Fiscal Rural", "Orientação e tecnologia para simplificar a emissão de documentos fiscais.", "file", "conteudos/nota-fiscal-produtor-rural.html", "Ler o guia"),
+    ("Gestão Tributária", "Planejamento e acompanhamento tributário para o agronegócio.", "chart", "conteudos/planejamento-tributario-agronegocio.html", "Ler o guia"),
+    ("Imposto de Renda", "Atendimento às particularidades fiscais do produtor rural.", "user", "conteudos/imposto-de-renda-produtor-rural.html", "Ler o guia"),
+    ("Holding Rural", "Planejamento patrimonial e sucessório.", "home", "conteudos/holding-rural-quando-faz-sentido.html", "Ler o guia"),
+    ("Certificado Digital", "Praticidade e segurança para suas obrigações digitais.", "lock", "#contato", "Falar com a E&E"),
 ]
-DIFS = [("users", "Atendimento especializado no agro"), ("shield", "Segurança e conformidade fiscal"),
-        ("sprout", "Experiência com produtores rurais"), ("heart", "Relacionamento próximo"),
-        ("mountain", "Conhecimento da realidade regional")]
 REFORMA = [("percent", "CBS e IBS", "Entenda como os novos tributos podem impactar sua atividade."),
            ("clipboard", "Novas obrigações fiscais", "Prepare sua propriedade para as mudanças."),
            ("trend", "Planejamento tributário", "Antecipe impactos e organize sua operação."),
            ("compass", "Acompanhamento especializado", "Conte com orientação durante a transição.")]
 BENEF = [("filecheck", "Emissão simplificada de notas"), ("folder", "Informações organizadas"),
          ("phone-app", "Praticidade no dia a dia"), ("headset", "Suporte da equipe E&E")]
-PILARES = [("heart", "Proximidade", "Estar perto de quem produz."), ("book", "Conhecimento", "Contábil, fiscal e tributário."),
-           ("shield", "Segurança", "Obrigações em dia, com tranquilidade."), ("sprout", "Compromisso com o agro", "Entender a realidade de cada propriedade.")]
 ASSUNTOS = ["Assessoria ao Produtor Rural", "Nota Fiscal Rural", "Reforma Tributária", "Imposto de Renda", "Holding Rural",
             "Certificado Digital", "Aplicativo", "Outro"]
 
 
 def gerar_home():
-    dif = "".join(f'<li class="dif-item">{ic(i)}<span>{t}</span></li>' for i, t in DIFS)
-    svc = "".join(f'''<article class="card-svc reveal"><figure class="painel tema-{k}" aria-hidden="true"><span class="painel-ico">{ic(i)}</span></figure>
-  <div class="body"><h3>{t}</h3><p>{d}</p><a class="link-seta" href="{href}">{rotulo} {ic("arrow")}</a></div></article>'''
-                  for k, (t, d, img, i, alt, href, rotulo) in enumerate(SERVICOS, 1))
-    ref = "".join(f'<div class="card-ref reveal">{ic(i)}<div><h3>{t}</h3><p>{d}</p></div></div>' for i, t, d in REFORMA)
+    svc = "".join(f'''<li><a class="service-row" href="{href}">
+      <span class="service-icon">{ic(i)}</span><span class="service-copy"><strong>{t}</strong><span>{d}</span></span>
+      <span class="service-action">{rotulo}</span></a></li>'''
+                  for t, d, i, href, rotulo in SERVICOS)
+    ref = "".join(f'<li class="card-ref">{ic(i)}<div><h3>{t}</h3><p>{d}</p></div></li>' for i, t, d in REFORMA)
     ben = "".join(f'<li class="benef">{ic(i)}<span>{t}</span></li>' for i, t in BENEF)
+    galeria = [
+        ("g-main", "galeria-equipe-morango.jpg", "Equipe da E&E em frente à escultura de morango", 1800, 1350),
+        ("g-a", "galeria-escritorio.jpg", "Sala de reuniões da E&E Contabilidade", 1400, 933),
+        ("g-b", "galeria-socias-morango.jpg", "Sócias da E&E na escultura de morango", 900, 1200),
+    ]
+    fotos = "".join(f'''<figure class="{classe}"><a href="imagens/web/{arquivo}" aria-label="Ampliar foto: {html.escape(legenda, quote=True)}">
+      <img src="imagens/web/{arquivo}" alt="{html.escape(legenda, quote=True)}" loading="lazy" width="{largura}" height="{altura}">
+    </a></figure>''' for classe, arquivo, legenda, largura, altura in galeria)
     opts = "".join(f"<option>{a}</option>" for a in ASSUNTOS)
     ld = f'''<script type="application/ld+json">{{"@context":"https://schema.org","@type":"AccountingService","name":"{NOME}","description":"Contabilidade para produtor rural e agronegócio em Bom Repouso - MG.","address":{{"@type":"PostalAddress","addressLocality":"Bom Repouso","addressRegion":"MG","addressCountry":"BR"}},"areaServed":["Bom Repouso","Sul de Minas"],"knowsAbout":["Contabilidade rural","Reforma Tributária","Nota fiscal do produtor rural","Imposto de Renda do produtor rural","Holding rural"]}}</script>'''
-    body = f'''<!-- HERO -->
-<section class="hero" id="inicio">
-  <!-- Imagem gerada por IA (temporária). Para trocar: substitua imagens/web/hero.jpg -->
-  <img class="hero-img" src="imagens/web/hero.jpg" alt="Produtor rural observando plantação de morango em estufas, com montanhas do Sul de Minas ao pôr do sol" width="1774" height="887" fetchpriority="high">
-  <div class="container">
+    body = f'''<section class="hero" id="inicio">
+  <div class="container hero-grid">
     <div class="hero-content">
-      <span class="selo">ESPECIALISTAS NO AGRONEGÓCIO • BOM REPOUSO E REGIÃO</span>
-      <h1>Contabilidade<br>que entende<br><span class="dourado">o campo.</span></h1>
-      <p class="sub">Gestão tributária, tecnologia e assessoria especializada para o produtor rural.</p>
-      <p class="compl">Da emissão de notas fiscais à Reforma Tributária, ajudamos você a cuidar das obrigações da propriedade com mais segurança e tranquilidade.</p>
+      <span class="eyebrow">Contabilidade rural · Sul de Minas</span>
+      <h1>Contabilidade<br>que entende<br><em>o campo.</em></h1>
+      <p>Assessoria contábil e tributária para quem produz. Da emissão de notas ao planejamento da propriedade.</p>
       <div class="hero-btns">
-        <a class="btn btn-verde" data-wa href="#contato">{WA} Falar com uma especialista {ic("arrow")}</a>
-        <a class="btn btn-outline-claro" href="#reforma">Entender a Reforma Tributária {ic("arrow")}</a>
+        <a class="btn btn-dourado" data-wa href="#contato">Converse com a E&amp;E</a>
+        <a class="text-link" href="#servicos">Conheça os serviços</a>
       </div>
     </div>
+    <figure class="hero-visual">
+      <img src="imagens/web/hero.jpg" alt="Ilustração de um produtor rural em uma plantação de morangos no Sul de Minas" width="1774" height="887" fetchpriority="high">
+      <figcaption>Escritórios em Bom Repouso e Bueno Brandão</figcaption>
+    </figure>
   </div>
-  <aside class="hero-card">{ic("pin")}<div><strong>Bom Repouso e Bueno Brandão - MG</strong><span>Dois escritórios para atender produtores de toda a região.</span></div></aside>
 </section>
 
-<!-- DIFERENCIAIS -->
-<section class="diferenciais" aria-label="Diferenciais"><div class="container"><ul class="dif-grid">{dif}</ul></div></section>
-
-<!-- SERVIÇOS -->
-<section class="section" id="servicos">
-  <div class="container">
-    <div class="servicos-head reveal">
-      <span class="eyebrow">NOSSOS SERVIÇOS</span>
-      <h2 class="section-title">Soluções completas<br>para o produtor rural</h2>
-      <p style="margin-top:18px;max-width:560px;color:#4a524c">Contabilidade rural e assessoria tributária para produtores de Bom Repouso e do Sul de Minas.</p>
+<section class="section services" id="servicos">
+  <div class="container services-grid">
+    <div class="servicos-head">
+      <span class="eyebrow">Serviços</span>
+      <h2 class="section-title">Contabilidade para sua propriedade.</h2>
+      <p>Da rotina fiscal às decisões sobre o futuro do negócio.</p>
     </div>
-    <div class="grid-servicos">{svc}</div>
+    <ul class="service-list">{svc}</ul>
   </div>
 </section>
 
-<!-- REFORMA TRIBUTÁRIA -->
 <section class="section reforma" id="reforma">
-  <img class="reforma-bg" src="imagens/web/reforma-bg.jpg" alt="" loading="lazy" width="1774" height="457">
-  <div class="container">
-    <div class="reveal">
-      <span class="eyebrow" style="color:var(--dourado-claro)">REFORMA TRIBUTÁRIA</span>
-      <h2>O agro está mudando.<br>Sua propriedade está preparada?</h2>
-      <p>A Reforma Tributária traz novas regras e impactos para o produtor rural. Conte com acompanhamento especializado para entender as mudanças e se preparar com antecedência.</p>
-      <a class="btn btn-dourado" href="conteudos/reforma-tributaria-produtor-rural.html">Entender a Reforma Tributária {ic("arrow")}</a>
-      <p class="reforma-mais">Quer ir mais fundo? <a href="conteudos/cbs-ibs-agronegocio.html">Veja como CBS e IBS podem impactar o agronegócio</a>.</p>
+  <div class="container reforma-grid">
+    <div>
+      <span class="eyebrow">Reforma Tributária</span>
+      <h2>O agro está mudando.<br><em>Prepare sua propriedade.</em></h2>
+      <p>A Reforma Tributária traz novas regras para o produtor rural. Entenda o que muda e como organizar sua operação.</p>
+      <a class="btn btn-dourado" href="conteudos/reforma-tributaria-produtor-rural.html">Leia o guia da Reforma</a>
+      <a class="text-link reforma-mais" href="conteudos/cbs-ibs-agronegocio.html">Entenda CBS e IBS no agronegócio</a>
     </div>
-    <div class="reforma-cards">{ref}</div>
+    <ul class="reforma-cards">{ref}</ul>
   </div>
 </section>
 
-<!-- APLICATIVO -->
 <section class="section app" id="aplicativo">
   <div class="container app-grid">
-    <div class="app-text reveal">
-      <span class="eyebrow">TECNOLOGIA A FAVOR DO PRODUTOR</span>
-      <h2>Nota fiscal rural<br>na palma da mão.</h2>
-      <p>Mais praticidade para a rotina do produtor. Emita suas notas e mantenha suas informações organizadas diretamente pelo celular.</p>
-      <a class="btn btn-verde" data-wa href="#contato">Conhecer o aplicativo {ic("arrow")}</a>
+    <div class="app-text">
+      <span class="eyebrow">Aplicativo E&amp;E</span>
+      <h2 class="section-title">Nota fiscal rural<br>na palma da mão.</h2>
+      <p>Emita suas notas e mantenha suas informações organizadas diretamente pelo celular.</p>
+      <ul class="benef-list">{ben}</ul>
+      <a class="btn btn-verde" data-wa href="#contato">Conheça o aplicativo</a>
     </div>
-    <div class="phone-wrap reveal">
-      <div class="phone">
-        <div class="phone-screen">
-          <img src="imagens/app-screenshot.png" alt="Tela de login do aplicativo E&amp;E Contabilidade">
-        </div>
-      </div>
+    <div class="phone-wrap">
+      <figure class="phone">
+        <img src="imagens/app-screenshot.png" alt="Tela de login do aplicativo E&amp;E Contabilidade" width="738" height="1621" loading="lazy">
+      </figure>
     </div>
-    <div class="benef-card reveal"><ul>{ben}</ul></div>
   </div>
 </section>
 
-<!-- SOBRE -->
 <section class="section sobre" id="sobre">
-  <div class="container">
-    <div class="reveal">
-      <span class="eyebrow">QUEM SOMOS</span>
-      <h2 class="section-title sobre-titulo">Ao lado de quem<br>faz o campo acontecer.</h2>
-    </div>
-    <div class="sobre-grid">
-      <div class="sobre-foto reveal">
-        <img src="imagens/web/sobre-equipe.jpg" alt="Sócias e equipe da E&amp;E Contabilidade, de camisa branca com a logo bordada" loading="lazy" width="1600" height="1066">
-      </div>
-      <div class="sobre-txt reveal">
-        <h3>E&amp;E Contabilidade</h3>
-        <p>Com atuação voltada ao produtor rural e ao agronegócio, a E&amp;E une conhecimento contábil, acompanhamento tributário e tecnologia para tornar a gestão mais simples e segura.</p>
-        <p>De Bom Repouso para toda a região, buscamos estar próximos de quem produz, entendendo a realidade de cada propriedade e oferecendo orientação para cada etapa do negócio rural.</p>
-        <div class="mv mv-um">
-          <div><h4>Nossa missão</h4><p>Apoiar produtores e empresas do agronegócio com orientação contábil e tributária próxima, clara e responsável.</p></div>
-        </div>
-      </div>
+  <div class="container sobre-grid">
+    <figure class="sobre-foto">
+      <img src="imagens/web/sobre-equipe.jpg" alt="Sócias da E&amp;E Contabilidade no escritório" loading="lazy" width="1600" height="1066">
+      <figcaption>Sócias da E&amp;E Contabilidade</figcaption>
+    </figure>
+    <div class="sobre-txt">
+      <span class="eyebrow">Quem somos</span>
+      <h2 class="section-title">Ao lado de quem faz o campo acontecer.</h2>
+      <p>Com atuação voltada ao produtor rural e ao agronegócio, a E&amp;E une conhecimento contábil, acompanhamento tributário e tecnologia para tornar a gestão mais simples e segura.</p>
+      <p>Nossa missão é apoiar produtores e empresas do agronegócio com orientação contábil e tributária próxima, clara e responsável.</p>
     </div>
   </div>
 </section>
 
-<!-- EQUIPE -->
 <section class="section equipe" id="equipe">
   <div class="container">
-    <div class="equipe-head reveal">
-      <span class="eyebrow">NOSSA EQUIPE</span>
-      <h2 class="section-title">Conheça quem cuida<br>do seu negócio.</h2>
+    <div class="equipe-head">
+      <span class="eyebrow">Nossa equipe</span>
+      <h2 class="section-title">Conheça quem cuida do seu negócio.</h2>
     </div>
-    <div class="galeria reveal">
-      <figure class="g-main"><img src="imagens/web/galeria-equipe-morango.jpg" alt="Equipe da E&amp;E Contabilidade reunida em frente a uma escultura de morango, com as montanhas do Sul de Minas ao fundo" loading="lazy" width="1800" height="1350"></figure>
-      <figure class="g-a"><img src="imagens/web/galeria-escritorio.jpg" alt="Sala de reuniões do escritório da E&amp;E Contabilidade" loading="lazy" width="1400" height="933"></figure>
-      <figure class="g-b"><img src="imagens/web/galeria-socias-morango.jpg" alt="Sócias da E&amp;E Contabilidade sentadas na escultura de morango" loading="lazy" width="900" height="1200"></figure>
-    </div>
+    <div class="galeria">{fotos}</div>
+    <dialog class="photo-dialog" aria-labelledby="photo-caption">
+      <form method="dialog"><button autofocus class="btn btn-outline">Fechar</button></form>
+      <figure><img src="imagens/web/galeria-equipe-morango.jpg" alt="" loading="lazy"><figcaption id="photo-caption"></figcaption></figure>
+    </dialog>
   </div>
 </section>
 
-<!-- CONTATO -->
 <section class="section contato" id="contato">
-  <img class="contato-bg" src="imagens/web/contato-bg.jpg" alt="" loading="lazy" width="1200" height="795">
-  <div class="container">
-    <div class="reveal">
-      <span class="eyebrow" style="color:var(--dourado-claro)">FALE COM A E&amp;E</span>
-      <h2>Vamos conversar<br>sobre a sua propriedade?</h2>
-      <p class="lead">Nossa equipe está pronta para entender sua necessidade e orientar você.</p>
+  <div class="container contact-grid">
+    <div>
+      <span class="eyebrow">Contato</span>
+      <h2>Vamos conversar sobre a sua propriedade?</h2>
+      <p>Atendemos produtores rurais em dois escritórios no Sul de Minas.</p>
+      <ul class="office-list">
+        <li>{ic("pin")} Bom Repouso, MG</li>
+        <li>{ic("pin")} Bueno Brandão, MG</li>
+      </ul>
       <div class="contato-cards">
-        <a class="c-card" data-wa href="#contato"><span class="ico">{WA}</span><div><small>WhatsApp</small><span class="todo" data-contact="whatsapp">[TODO: número]</span></div></a>
-        <a class="c-card"><span class="ico">{ic("phone")}</span><div><small>Telefone</small><span class="todo" data-contact="telefone">[TODO: telefone]</span></div></a>
-        <a class="c-card"><span class="ico">{ic("mail")}</span><div><small>E-mail</small><span class="todo" data-contact="email">[TODO: e-mail]</span></div></a>
-        <div class="c-card"><span class="ico">{ic("pin")}</span><div><small>Localização</small><span>Bom Repouso - MG</span></div></div>
-        <a class="c-card"><span class="ico">{ic("insta")}</span><div><small>Instagram</small><span class="todo" data-contact="instagram">[TODO: Instagram]</span></div></a>
+        <a data-wa data-contact="whatsapp" hidden>{WA}<span>WhatsApp</span></a>
+        <a data-contact="telefone" hidden>{ic("phone")}<span>Telefone</span></a>
+        <a data-contact="email" hidden>{ic("mail")}<span>E-mail</span></a>
+        <a data-contact="instagram" hidden>{ic("insta")}<span>Instagram</span></a>
       </div>
     </div>
-    <form class="form-card reveal" id="form-contato" novalidate>
+    <figure class="contact-photo"><img src="imagens/web/contato-bg.jpg" alt="Interior do escritório da E&amp;E Contabilidade" width="1200" height="795" loading="lazy"></figure>
+    <form class="form-card" id="form-contato" novalidate hidden>
       <h3>Envie uma mensagem</h3>
       <div class="field"><label for="f-nome">Nome</label><input id="f-nome" name="nome" autocomplete="name" required></div>
       <div class="form-row">
@@ -525,8 +506,8 @@ def gerar_home():
       <div class="field"><label for="f-assunto">Assunto</label><select id="f-assunto" name="assunto" required><option value="" disabled selected>Selecione</option>{opts}</select></div>
       <div class="field"><label for="f-msg">Como podemos ajudar?</label><textarea id="f-msg" name="mensagem"></textarea></div>
       <label class="check"><input type="checkbox" name="lgpd" required><span>Concordo com o tratamento dos meus dados para retorno do contato, conforme a <a href="privacidade.html">Política de Privacidade</a> (LGPD).</span></label>
-      <button class="btn btn-verde" type="submit">Enviar mensagem {ic("arrow")}</button>
-      <a class="btn btn-outline" data-wa href="#contato">{WA} Prefiro falar pelo WhatsApp</a>
+      <button class="btn btn-verde" type="submit">Enviar mensagem</button>
+      <a class="btn btn-outline" data-wa data-contact="whatsapp" hidden href="#contato">{WA} Prefiro falar pelo WhatsApp</a>
       <p class="form-status" role="status"></p>
     </form>
   </div>

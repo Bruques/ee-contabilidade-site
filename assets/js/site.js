@@ -12,47 +12,54 @@ const CONFIG = {
 
 document.documentElement.classList.remove("no-js");
 
-// Links de WhatsApp: se não houver número, levam ao formulário de contato.
-document.querySelectorAll("[data-wa]").forEach((el) => {
-  if (CONFIG.whatsapp) {
-    el.href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(CONFIG.mensagemWhatsapp)}`;
-    el.target = "_blank";
-    el.rel = "noopener";
-  }
-});
-
-// Dados de contato reais substituem os [TODO] quando existirem.
-const contatos = {
-  whatsapp: CONFIG.whatsapp && `+${CONFIG.whatsapp}`,
-  telefone: CONFIG.telefone,
-  email: CONFIG.email,
-  instagram: CONFIG.instagram && CONFIG.instagram.replace(/^https?:\/\/(www\.)?/, ""),
+// Os canais aparecem quando seus dados reais estão configurados.
+const whatsappURL = CONFIG.whatsapp
+  ? `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(CONFIG.mensagemWhatsapp)}`
+  : "";
+const linksContato = {
+  whatsapp: whatsappURL,
+  telefone: CONFIG.telefone && `tel:${CONFIG.telefone.replace(/[^+\d]/g, "")}`,
+  email: CONFIG.email && `mailto:${CONFIG.email}`,
+  instagram: CONFIG.instagram,
 };
-document.querySelectorAll("[data-contact]").forEach((el) => {
-  const valor = contatos[el.dataset.contact];
-  if (!valor) return;
-  el.textContent = valor;
-  el.classList.remove("todo");
-  const link = el.closest("a");
-  if (link) {
-    const k = el.dataset.contact;
-    link.href = k === "email" ? `mailto:${valor}` : k === "telefone" ? `tel:${valor.replace(/\D/g, "")}` : k === "instagram" ? CONFIG.instagram : link.href;
-  }
+if (whatsappURL) {
+  document.querySelectorAll("[data-wa]").forEach((link) => {
+    link.href = whatsappURL;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.hidden = false;
+  });
+}
+document.querySelectorAll("[data-contact]:not([data-wa])").forEach((link) => {
+  const url = linksContato[link.dataset.contact];
+  if (!url) return;
+  link.href = url;
+  link.hidden = false;
 });
 
 // Menu mobile
 const toggle = document.querySelector(".nav-toggle");
 const nav = document.querySelector(".main-nav");
 if (toggle && nav) {
-  toggle.addEventListener("click", () => {
-    const aberto = nav.classList.toggle("open");
-    toggle.setAttribute("aria-expanded", aberto);
-    toggle.setAttribute("aria-label", aberto ? "Fechar menu" : "Abrir menu");
+  const setOpen = (open) => {
+    nav.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
+  };
+  toggle.addEventListener("click", () => setOpen(!nav.classList.contains("open")));
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) setOpen(false);
   });
-  nav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => {
-    nav.classList.remove("open");
-    toggle.setAttribute("aria-expanded", "false");
-  }));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && nav.classList.contains("open")) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!nav.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+  });
+  window.matchMedia("(max-width: 1120px)").addEventListener("change", () => setOpen(false));
 }
 
 // Link ativo conforme a seção visível (só na home)
@@ -68,41 +75,42 @@ if (secoes.length && "IntersectionObserver" in window) {
   secoes.forEach((s) => io.observe(s));
 }
 
-// Animação de entrada
-const reveals = document.querySelectorAll(".reveal");
-if ("IntersectionObserver" in window) {
-  const ro = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (e.isIntersecting) { e.target.classList.add("in"); ro.unobserve(e.target); }
-    });
-  }, { threshold: 0.12 });
-  reveals.forEach((r) => ro.observe(r));
-} else {
-  reveals.forEach((r) => r.classList.add("in"));
+// As fotos continuam acessíveis diretamente se o diálogo não estiver disponível.
+const gallery = document.querySelector(".galeria");
+const photoDialog = document.querySelector(".photo-dialog");
+if (gallery && photoDialog?.showModal) {
+  const photo = photoDialog.querySelector("img");
+  const caption = photoDialog.querySelector("figcaption");
+  gallery.addEventListener("click", (event) => {
+    const link = event.target.closest("a");
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    caption.textContent = link.querySelector("img").alt;
+    photo.src = link.href;
+    photoDialog.showModal();
+  });
 }
 
 // Formulário
 const form = document.getElementById("form-contato");
-if (form) {
+if (form && CONFIG.formEndpoint) {
+  document.querySelector(".contact-photo").hidden = true;
+  form.hidden = false;
   const status = form.querySelector(".form-status");
   const mostrar = (msg, ok) => {
     status.textContent = msg;
-    status.className = `form-status show${ok ? " ok" : ""}`;
+    status.classList.toggle("ok", ok);
   };
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     if (!form.reportValidity()) return;
-    if (!CONFIG.formEndpoint) {
-      mostrar("[TODO] O envio do formulário ainda não está configurado. Enquanto isso, fale conosco pelo WhatsApp.", false);
-      return;
-    }
     try {
       const res = await fetch(CONFIG.formEndpoint, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error(res.status);
       form.reset();
       mostrar("Mensagem enviada! Retornaremos em breve.", true);
     } catch {
-      mostrar("Não foi possível enviar agora. Tente novamente ou fale pelo WhatsApp.", false);
+      mostrar("Não foi possível enviar agora. Tente novamente.", false);
     }
   });
 }
