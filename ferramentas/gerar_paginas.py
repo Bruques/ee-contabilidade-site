@@ -86,7 +86,7 @@ def footer(root="", home=False):
       <div class="footer-brand">{logo(True, root, home)}<p>Você cuida da produção.<br>A E&amp;E ajuda a cuidar do resto.</p></div>
       <div><h4>E&amp;E</h4><ul><li><a href="{h}#sobre">Sobre</a></li><li><a href="{h}#contato">Contato</a></li></ul></div>
       <div><h4>Serviços</h4><ul>
-        <li><a href="{h}#servicos">Assessoria ao Produtor</a></li><li><a href="{root}conteudos/nota-fiscal-produtor-rural.html">Nota Fiscal Rural</a></li>
+        <li><a href="{h}#assessoria">Assessoria ao Produtor</a></li><li><a href="{root}conteudos/nota-fiscal-produtor-rural.html">Nota Fiscal Rural</a></li>
         <li><a href="{root}conteudos/planejamento-tributario-agronegocio.html">Gestão Tributária</a></li><li><a href="{root}conteudos/imposto-de-renda-produtor-rural.html">Imposto de Renda</a></li>
         <li><a href="{root}conteudos/holding-rural-quando-faz-sentido.html">Holding Rural</a></li></ul></div>
       <div><h4>Informação</h4><ul><li><a href="{h}#reforma">Reforma Tributária</a></li><li><a href="{root}conteudos/index.html">Conteúdos</a></li><li><a href="{h}#aplicativo">Aplicativo</a></li></ul></div>
@@ -356,19 +356,19 @@ def gerar_legal(arq, titulo, desc, secoes):
 
 # ---------------------------------------------------------------- home
 SERVICOS = [
-    ("Assessoria ao Produtor Rural", "Apoio contábil, fiscal e tributário para a rotina da propriedade.", "sprout", "#contato", "Falar com a E&E"),
-    ("Nota Fiscal Rural", "Orientação e tecnologia para simplificar a emissão de documentos fiscais.", "file", "conteudos/nota-fiscal-produtor-rural.html", "Ler o guia"),
-    ("Gestão Tributária", "Planejamento e acompanhamento tributário para o agronegócio.", "chart", "conteudos/planejamento-tributario-agronegocio.html", "Ler o guia"),
-    ("Imposto de Renda", "Atendimento às particularidades fiscais do produtor rural.", "user", "conteudos/imposto-de-renda-produtor-rural.html", "Ler o guia"),
-    ("Holding Rural", "Planejamento patrimonial e sucessório.", "home", "conteudos/holding-rural-quando-faz-sentido.html", "Ler o guia"),
-    ("Certificado Digital", "Praticidade e segurança para suas obrigações digitais.", "lock", "#contato", "Falar com a E&E"),
+    ("Assessoria ao Produtor Rural", "Organização de documentos, acompanhamento de obrigações e apoio nas decisões da propriedade.", "sprout", "#assessoria", "Como funciona"),
+    ("Nota Fiscal Rural", "Orientação para emitir notas e organizar os documentos das vendas.", "file", "conteudos/nota-fiscal-produtor-rural.html", "Ler o guia"),
+    ("Gestão Tributária", "Apoio para entender os tributos da atividade e se preparar para mudanças nas regras.", "chart", "conteudos/planejamento-tributario-agronegocio.html", "Ler o guia"),
+    ("Imposto de Renda", "Orientação para organizar receitas, despesas e os documentos da atividade rural.", "user", "conteudos/imposto-de-renda-produtor-rural.html", "Ler o guia"),
+    ("Holding Rural", "Análise de quando uma holding pode ajudar a organizar o patrimônio e a sucessão familiar.", "home", "conteudos/holding-rural-quando-faz-sentido.html", "Ler o guia"),
+    ("Certificado Digital", "Orientação sobre o certificado usado para assinar documentos e acessar serviços digitais.", "lock", "#contato", "Falar com a E&E"),
 ]
 REFORMA = [("percent", "CBS e IBS", "Entenda como os novos tributos podem impactar sua atividade."),
            ("clipboard", "Novas obrigações fiscais", "Prepare sua propriedade para as mudanças."),
            ("trend", "Planejamento tributário", "Antecipe impactos e organize sua operação."),
            ("compass", "Acompanhamento especializado", "Conte com orientação durante a transição.")]
-BENEF = [("filecheck", "Emissão simplificada de notas"), ("folder", "Informações organizadas"),
-         ("phone-app", "Praticidade no dia a dia"), ("headset", "Suporte da equipe E&E")]
+BENEF = [("filecheck", "Emita notas fiscais pelo celular"), ("folder", "Organize as informações das suas emissões"),
+         ("headset", "Conte com o suporte da equipe E&E")]
 ASSUNTOS = ["Assessoria ao Produtor Rural", "Nota Fiscal Rural", "Reforma Tributária", "Imposto de Renda", "Holding Rural",
             "Certificado Digital", "Aplicativo", "Outro"]
 
@@ -395,7 +395,7 @@ def gerar_home():
     <div class="hero-content">
       <span class="eyebrow">Contabilidade rural · Sul de Minas</span>
       <h1>Contabilidade<br>que entende<br><em>o campo.</em></h1>
-      <p>Assessoria contábil e tributária para quem produz. Da emissão de notas ao planejamento da propriedade.</p>
+      <p>Da nota de venda ao planejamento da propriedade, a E&amp;E acompanha as obrigações contábeis e tributárias de quem produz no Sul de Minas.</p>
       <div class="hero-btns">
         <a class="btn btn-dourado" data-wa href="#contato">Converse com a E&amp;E</a>
         <a class="text-link" href="#servicos">Conheça os serviços</a>
@@ -413,9 +413,39 @@ def gerar_home():
     <div class="servicos-head">
       <span class="eyebrow">Serviços</span>
       <h2 class="section-title">Contabilidade para sua propriedade.</h2>
-      <p>Da rotina fiscal às decisões sobre o futuro do negócio.</p>
+      <p>Encontre orientação para o que precisa resolver agora e para as decisões que exigem planejamento.</p>
     </div>
-    <ul class="service-list">{svc}</ul>
+    <ul class="service-list" data-scroll-reveal>{svc}</ul>
+  </div>
+</section>
+
+<section class="section assessoria" id="assessoria">
+  <div class="container">
+    <div class="assessoria-intro" data-scroll-reveal>
+      <div>
+        <span class="eyebrow">Assessoria ao produtor rural</span>
+        <h2 class="section-title">Como a E&amp;E acompanha sua propriedade</h2>
+      </div>
+      <p>A equipe parte da sua rotina de produção e de venda para orientar o que guardar, o que acompanhar e quais decisões vale preparar com antecedência.</p>
+    </div>
+    <ul class="assessoria-etapas">
+      <li>
+        {ic("folder")}
+        <h3>Organização dos documentos</h3>
+        <p>Saiba quais notas, comprovantes e registros de receitas e despesas reunir para manter as informações da atividade em ordem.</p>
+      </li>
+      <li>
+        {ic("clipboard")}
+        <h3>Acompanhamento das obrigações</h3>
+        <p>Conte com orientação na emissão de notas e nas dúvidas fiscais do dia a dia. Entenda quais informações precisam estar prontas para as declarações.</p>
+      </li>
+      <li>
+        {ic("compass")}
+        <h3>Planejamento da propriedade</h3>
+        <p>Converse com a equipe sobre mudanças de regras, investimentos e sucessão familiar para avaliar o que faz sentido para o seu negócio.</p>
+      </li>
+    </ul>
+    <a class="text-link" href="#contato">Fale sobre sua propriedade</a>
   </div>
 </section>
 
@@ -424,11 +454,11 @@ def gerar_home():
     <div>
       <span class="eyebrow">Reforma Tributária</span>
       <h2>O agro está mudando.<br><em>Prepare sua propriedade.</em></h2>
-      <p>A Reforma Tributária traz novas regras para o produtor rural. Entenda o que muda e como organizar sua operação.</p>
+      <p>Mudanças nos tributos afetam decisões sobre compras, vendas e organização da propriedade. Os guias da E&amp;E ajudam a identificar o que merece uma conversa com a sua contadora.</p>
       <a class="btn btn-dourado" href="conteudos/reforma-tributaria-produtor-rural.html">Leia o guia da Reforma</a>
       <a class="text-link reforma-mais" href="conteudos/cbs-ibs-agronegocio.html">Entenda CBS e IBS no agronegócio</a>
     </div>
-    <ul class="reforma-cards">{ref}</ul>
+    <ul class="reforma-cards" data-scroll-reveal>{ref}</ul>
   </div>
 </section>
 
@@ -437,29 +467,31 @@ def gerar_home():
     <div class="app-text">
       <span class="eyebrow">Aplicativo E&amp;E</span>
       <h2 class="section-title">Nota fiscal rural<br>na palma da mão.</h2>
-      <p>Emita suas notas e mantenha suas informações organizadas diretamente pelo celular.</p>
+      <p>O aplicativo leva a rotina da nota fiscal rural para o celular, inclusive quando a venda acontece longe do escritório.</p>
       <ul class="benef-list">{ben}</ul>
       <a class="btn btn-verde" data-wa href="#contato">Conheça o aplicativo</a>
     </div>
-    <div class="phone-wrap">
-      <figure class="phone">
-        <img src="imagens/app-screenshot.png" alt="Tela de login do aplicativo E&amp;E Contabilidade" width="738" height="1621" loading="lazy">
-      </figure>
-    </div>
+    <figure class="app-visual" data-scroll-reveal>
+      <picture>
+        <source type="image/webp" srcset="imagens/web/app-em-uso-640.webp 640w, imagens/web/app-em-uso.webp 1120w" sizes="(max-width: 760px) 88vw, 45vw">
+        <img src="imagens/web/app-em-uso.webp" alt="Ilustração de uma mão segurando um iPhone com a tela de login do aplicativo E&amp;E Contabilidade" width="1120" height="1400" loading="lazy" decoding="async">
+      </picture>
+      <figcaption>Aplicativo E&amp;E · Tela de acesso</figcaption>
+    </figure>
   </div>
 </section>
 
 <section class="section sobre" id="sobre">
   <div class="container sobre-grid">
-    <figure class="sobre-foto">
+    <figure class="sobre-foto" data-scroll-reveal>
       <img src="imagens/web/sobre-equipe.jpg" alt="Sócias da E&amp;E Contabilidade no escritório" loading="lazy" width="1600" height="1066">
       <figcaption>Sócias da E&amp;E Contabilidade</figcaption>
     </figure>
     <div class="sobre-txt">
       <span class="eyebrow">Quem somos</span>
       <h2 class="section-title">Ao lado de quem faz o campo acontecer.</h2>
-      <p>Com atuação voltada ao produtor rural e ao agronegócio, a E&amp;E une conhecimento contábil, acompanhamento tributário e tecnologia para tornar a gestão mais simples e segura.</p>
-      <p>Nossa missão é apoiar produtores e empresas do agronegócio com orientação contábil e tributária próxima, clara e responsável.</p>
+      <p>A E&amp;E atende produtores rurais e empresas do agronegócio a partir de Bom Repouso e Bueno Brandão. A equipe ajuda a organizar a rotina contábil e a entender as obrigações fiscais da propriedade.</p>
+      <p>O acompanhamento inclui explicar o que precisa ser feito, que documentos separar e quais decisões tributárias merecem atenção antes dos prazos.</p>
     </div>
   </div>
 </section>
@@ -470,7 +502,7 @@ def gerar_home():
       <span class="eyebrow">Nossa equipe</span>
       <h2 class="section-title">Conheça quem cuida do seu negócio.</h2>
     </div>
-    <div class="galeria">{fotos}</div>
+    <div class="galeria" data-scroll-reveal>{fotos}</div>
     <dialog class="photo-dialog" aria-labelledby="photo-caption">
       <form method="dialog"><button autofocus class="btn btn-outline">Fechar</button></form>
       <figure><img src="imagens/web/galeria-equipe-morango.jpg" alt="" loading="lazy"><figcaption id="photo-caption"></figcaption></figure>
@@ -483,7 +515,7 @@ def gerar_home():
     <div>
       <span class="eyebrow">Contato</span>
       <h2>Vamos conversar sobre a sua propriedade?</h2>
-      <p>Atendemos produtores rurais em dois escritórios no Sul de Minas.</p>
+      <p>Quer organizar os documentos da atividade, emitir notas ou entender como uma mudança tributária afeta sua propriedade? A E&amp;E atende produtores rurais em dois escritórios no Sul de Minas.</p>
       <ul class="office-list">
         <li>{ic("pin")} Bom Repouso, MG</li>
         <li>{ic("pin")} Bueno Brandão, MG</li>

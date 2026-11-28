@@ -69,10 +69,24 @@ if (secoes.length && "IntersectionObserver" in window) {
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
       if (!e.isIntersecting) return;
-      links.forEach((l) => l.classList.toggle("ativo", l.getAttribute("href").endsWith(`#${e.target.id}`)));
+      links.forEach((l) => l.classList.toggle("ativo", l.hash === (e.target.id === "assessoria" ? "#servicos" : `#${e.target.id}`)));
     });
   }, { rootMargin: "-40% 0px -55% 0px" });
   secoes.forEach((s) => io.observe(s));
+}
+
+// Apenas os elementos escolhidos se movem, uma vez, ao entrar na tela.
+const scrollReveals = document.querySelectorAll("[data-scroll-reveal]");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+if (scrollReveals.length && "IntersectionObserver" in window && !reducedMotion.matches) {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(({ isIntersecting, target }) => {
+      if (!isIntersecting) return;
+      if (!reducedMotion.matches) target.classList.add("scroll-revealed");
+      observer.unobserve(target);
+    });
+  }, { rootMargin: "0px 0px -9% 0px" });
+  scrollReveals.forEach((element) => observer.observe(element));
 }
 
 // As fotos continuam acessíveis diretamente se o diálogo não estiver disponível.
