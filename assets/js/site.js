@@ -3,6 +3,7 @@
 
 const CONFIG = {
   whatsapp: "",   // TODO: número com DDI+DDD, só dígitos. Ex.: "5535999999999"
+  whatsappDemo: "12025550147", // Número reservado para ficção. Usado só no atendimento guiado.
   telefone: "",   // TODO: telefone para exibição
   email: "",      // TODO: e-mail
   instagram: "",  // TODO: URL completa do Instagram
@@ -13,8 +14,9 @@ const CONFIG = {
 document.documentElement.classList.remove("no-js");
 
 // Os canais aparecem quando seus dados reais estão configurados.
+const makeWhatsAppURL = (number, text) => `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 const whatsappURL = CONFIG.whatsapp
-  ? `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(CONFIG.mensagemWhatsapp)}`
+  ? makeWhatsAppURL(CONFIG.whatsapp, CONFIG.mensagemWhatsapp)
   : "";
 const linksContato = {
   whatsapp: whatsappURL,
@@ -105,10 +107,53 @@ if (gallery && photoDialog?.showModal) {
   });
 }
 
+// O atendimento prepara um rascunho no navegador. O envio fica a cargo do visitante.
+const contactGuide = document.getElementById("atendimento");
+if (contactGuide) {
+  const topics = [...contactGuide.querySelectorAll("[name=topico]")];
+  const result = document.getElementById("atendimento-resultado");
+  const tip = document.getElementById("atendimento-dica");
+  const city = document.getElementById("atendimento-municipio");
+  const message = document.getElementById("atendimento-mensagem");
+  const whatsapp = document.getElementById("atendimento-whatsapp");
+  const note = document.getElementById("atendimento-nota");
+  const destination = CONFIG.whatsapp || CONFIG.whatsappDemo;
+
+  const updateMessage = () => {
+    const selected = topics.find((topic) => topic.checked);
+    if (!selected) return;
+    const municipality = city.value.trim().replace(/\s+/g, " ");
+    const location = municipality ? `Minha propriedade fica em ${municipality}. ` : "";
+    message.value = `Olá, equipe da E&E! Preciso de ${selected.dataset.message}. ${location}Podem me orientar sobre os próximos passos?`;
+    whatsapp.href = makeWhatsAppURL(destination, message.value);
+  };
+
+  const showTopic = () => {
+    const selected = topics.find((topic) => topic.checked);
+    if (!selected) return;
+    result.hidden = false;
+    tip.textContent = selected.dataset.tip;
+    updateMessage();
+  };
+
+  contactGuide.addEventListener("change", (event) => {
+    if (event.target.name === "topico") showTopic();
+  });
+  city.addEventListener("input", updateMessage);
+  note.textContent = CONFIG.whatsapp
+    ? "O texto abre pronto para você confirmar o envio no WhatsApp."
+    : "Modo demonstração. O número é fictício e a E&E não recebe mensagens por ele.";
+  const initialTopic = new URLSearchParams(window.location.search).get("assunto");
+  const preselected = topics.find((topic) => topic.value === initialTopic);
+  if (preselected) preselected.checked = true;
+  contactGuide.hidden = false;
+  showTopic();
+}
+
 // Formulário
 const form = document.getElementById("form-contato");
 if (form && CONFIG.formEndpoint) {
-  document.querySelector(".contact-photo").hidden = true;
+  document.getElementById("atendimento-email").hidden = false;
   form.hidden = false;
   const status = form.querySelector(".form-status");
   const mostrar = (msg, ok) => {

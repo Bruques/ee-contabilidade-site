@@ -72,7 +72,7 @@ def header(root="", home=False):
   <div class="container header-inner">
     {logo(root=root, home=home)}
     <nav class="main-nav" id="menu" aria-label="Principal"><ul>{lis}</ul></nav>
-    <a class="btn btn-verde header-cta" data-wa href="{h}#contato">Fale com a E&amp;E</a>
+    <a class="btn btn-verde header-cta" href="{h}#contato">Iniciar atendimento</a>
     <button class="nav-toggle" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">{ic("menu")}</button>
   </div>
 </header>'''
@@ -288,6 +288,14 @@ def gerar_artigo(a):
             corpo += f"<p>{val}</p>\n"
         else:
             corpo += "<ul>" + "".join(f"<li>{i}</li>" for i in val) + "</ul>\n"
+    assunto = {
+        "nota-fiscal-produtor-rural": "nota",
+        "imposto-de-renda-produtor-rural": "documentos",
+        "holding-rural-quando-faz-sentido": "tributos",
+        "planejamento-tributario-agronegocio": "tributos",
+        "cbs-ibs-agronegocio": "tributos",
+        "reforma-tributaria-produtor-rural": "tributos",
+    }.get(a["slug"], "geral")
     rel = "".join(card_artigo(POR_SLUG[s], root) for s in a["rel"])
     ld = f'''<script type="application/ld+json">{{"@context":"https://schema.org","@type":"Article","headline":"{a["titulo"]}","description":"{a["desc"]}","inLanguage":"pt-BR","author":{{"@type":"Organization","name":"{NOME}"}},"publisher":{{"@type":"Organization","name":"{NOME}"}}}}</script>'''
     body = f'''<section class="page-hero reading-hero">
@@ -305,7 +313,7 @@ def gerar_artigo(a):
     <div class="artigo-cta">
       <h2>Vamos conversar sobre a sua propriedade?</h2>
       <p>Nossa equipe está pronta para entender sua necessidade e orientar você.</p>
-      <a class="btn btn-dourado" data-wa href="{root}index.html#contato">Falar com uma especialista</a>
+      <a class="btn btn-dourado" href="{root}index.html?assunto={assunto}#contato">Preparar atendimento</a>
     </div>
   </div>
 </article>
@@ -361,7 +369,7 @@ SERVICOS = [
     ("Gestão Tributária", "Apoio para entender os tributos da atividade e se preparar para mudanças nas regras.", "chart", "conteudos/planejamento-tributario-agronegocio.html", "Ler o guia"),
     ("Imposto de Renda", "Orientação para organizar receitas, despesas e os documentos da atividade rural.", "user", "conteudos/imposto-de-renda-produtor-rural.html", "Ler o guia"),
     ("Holding Rural", "Análise de quando uma holding pode ajudar a organizar o patrimônio e a sucessão familiar.", "home", "conteudos/holding-rural-quando-faz-sentido.html", "Ler o guia"),
-    ("Certificado Digital", "Orientação sobre o certificado usado para assinar documentos e acessar serviços digitais.", "lock", "#contato", "Falar com a E&E"),
+    ("Certificado Digital", "Orientação sobre o certificado usado para assinar documentos e acessar serviços digitais.", "lock", "?assunto=certificado#contato", "Preparar atendimento"),
 ]
 REFORMA = [("percent", "CBS e IBS", "Entenda como os novos tributos podem impactar sua atividade."),
            ("clipboard", "Novas obrigações fiscais", "Prepare sua propriedade para as mudanças."),
@@ -371,6 +379,23 @@ BENEF = [("filecheck", "Emita notas fiscais pelo celular"), ("folder", "Organize
          ("headset", "Conte com o suporte da equipe E&E")]
 ASSUNTOS = ["Assessoria ao Produtor Rural", "Nota Fiscal Rural", "Reforma Tributária", "Imposto de Renda", "Holding Rural",
             "Certificado Digital", "Aplicativo", "Outro"]
+
+
+# Cada assunto prepara a conversa sem pedir documentos ou dados fiscais.
+TOPICOS_ATENDIMENTO = [
+    ("nota", "Emitir nota fiscal", "file", "orientação para emitir uma nota fiscal rural",
+     "Pense no produto e no tipo de venda. Se já usa um emissor, tenha o nome dele à mão."),
+    ("documentos", "Organizar documentos", "folder", "ajuda para organizar os documentos da minha atividade rural",
+     "Identifique o período que precisa organizar e quais notas de compra, venda e comprovantes já tem."),
+    ("tributos", "Entender tributos", "percent", "orientação sobre os tributos e o planejamento da minha propriedade",
+     "Anote qual operação ou decisão motivou a dúvida. Informe se existe um prazo próximo."),
+    ("app", "Usar o aplicativo", "phone-app", "informações sobre como usar o aplicativo da E&E",
+     "Conte se precisa de ajuda com o primeiro acesso ou com uma emissão pelo aplicativo."),
+    ("certificado", "Certificado digital", "lock", "orientação sobre certificado digital",
+     "Informe se é a primeira emissão, uma renovação ou uma dificuldade para usar o certificado."),
+    ("geral", "Outro assunto", "mail", "orientação sobre minha atividade rural",
+     "Anote o que você precisa resolver e se existe algum prazo para isso."),
+]
 
 
 def gerar_home():
@@ -388,6 +413,12 @@ def gerar_home():
     fotos = "".join(f'''<figure class="{classe}"><a href="imagens/web/{arquivo}" aria-label="Ampliar foto: {html.escape(legenda, quote=True)}">
       <img src="imagens/web/{arquivo}" alt="{html.escape(legenda, quote=True)}" loading="lazy" width="{largura}" height="{altura}">
     </a></figure>''' for classe, arquivo, legenda, largura, altura in galeria)
+    topicos = "".join(
+        f'<label class="contact-topic"><input type="radio" name="topico" value="{key}"'
+        f' data-message="{html.escape(message, quote=True)}" data-tip="{html.escape(tip, quote=True)}">'
+        f'<span>{ic(icon)} {label}</span></label>'
+        for key, label, icon, message, tip in TOPICOS_ATENDIMENTO
+    )
     opts = "".join(f"<option>{a}</option>" for a in ASSUNTOS)
     ld = f'''<script type="application/ld+json">{{"@context":"https://schema.org","@type":"AccountingService","name":"{NOME}","description":"Contabilidade para produtor rural e agronegócio em Bom Repouso - MG.","address":{{"@type":"PostalAddress","addressLocality":"Bom Repouso","addressRegion":"MG","addressCountry":"BR"}},"areaServed":["Bom Repouso","Sul de Minas"],"knowsAbout":["Contabilidade rural","Reforma Tributária","Nota fiscal do produtor rural","Imposto de Renda do produtor rural","Holding rural"]}}</script>'''
     body = f'''<section class="hero" id="inicio">
@@ -397,7 +428,7 @@ def gerar_home():
       <h1>Contabilidade<br>que entende<br><em>o campo.</em></h1>
       <p>Da nota de venda ao planejamento da propriedade, a E&amp;E acompanha as obrigações contábeis e tributárias de quem produz no Sul de Minas.</p>
       <div class="hero-btns">
-        <a class="btn btn-dourado" data-wa href="#contato">Converse com a E&amp;E</a>
+        <a class="btn btn-dourado" href="#contato">Prepare seu atendimento</a>
         <a class="text-link" href="#servicos">Conheça os serviços</a>
       </div>
     </div>
@@ -445,7 +476,7 @@ def gerar_home():
         <p>Converse com a equipe sobre mudanças de regras, investimentos e sucessão familiar para avaliar o que faz sentido para o seu negócio.</p>
       </li>
     </ul>
-    <a class="text-link" href="#contato">Fale sobre sua propriedade</a>
+    <a class="text-link" href="?assunto=documentos#contato">Fale sobre sua propriedade</a>
   </div>
 </section>
 
@@ -469,7 +500,7 @@ def gerar_home():
       <h2 class="section-title">Nota fiscal rural<br>na palma da mão.</h2>
       <p>O aplicativo leva a rotina da nota fiscal rural para o celular, inclusive quando a venda acontece longe do escritório.</p>
       <ul class="benef-list">{ben}</ul>
-      <a class="btn btn-verde" data-wa href="#contato">Conheça o aplicativo</a>
+      <a class="btn btn-verde" href="?assunto=app#contato">Quero usar o aplicativo</a>
     </div>
     <figure class="app-visual" data-scroll-reveal>
       <picture>
@@ -512,36 +543,66 @@ def gerar_home():
 
 <section class="section contato" id="contato">
   <div class="container contact-grid">
-    <div>
+    <div class="contact-intro">
       <span class="eyebrow">Contato</span>
       <h2>Vamos conversar sobre a sua propriedade?</h2>
-      <p>Quer organizar os documentos da atividade, emitir notas ou entender como uma mudança tributária afeta sua propriedade? A E&amp;E atende produtores rurais em dois escritórios no Sul de Minas.</p>
-      <ul class="office-list">
-        <li>{ic("pin")} Bom Repouso, MG</li>
-        <li>{ic("pin")} Bueno Brandão, MG</li>
-      </ul>
-      <div class="contato-cards">
-        <a data-wa data-contact="whatsapp" hidden>{WA}<span>WhatsApp</span></a>
-        <a data-contact="telefone" hidden>{ic("phone")}<span>Telefone</span></a>
-        <a data-contact="email" hidden>{ic("mail")}<span>E-mail</span></a>
-        <a data-contact="instagram" hidden>{ic("insta")}<span>Instagram</span></a>
+      <p>Escolha o que você precisa resolver. O site ajuda a organizar as informações para a primeira conversa com a equipe.</p>
+      <div class="contact-office">
+        <ul class="office-list">
+          <li>{ic("pin")} Bom Repouso, MG</li>
+          <li>{ic("pin")} Bueno Brandão, MG</li>
+        </ul>
+        <div class="contato-cards">
+          <a data-wa data-contact="whatsapp" hidden>{WA}<span>WhatsApp</span></a>
+          <a data-contact="telefone" hidden>{ic("phone")}<span>Telefone</span></a>
+          <a data-contact="email" hidden>{ic("mail")}<span>E-mail</span></a>
+          <a data-contact="instagram" hidden>{ic("insta")}<span>Instagram</span></a>
+        </div>
+        <figure class="contact-photo"><img src="imagens/web/contato-bg.jpg" alt="Interior do escritório da E&amp;E Contabilidade" width="1200" height="795" loading="lazy"></figure>
       </div>
     </div>
-    <figure class="contact-photo"><img src="imagens/web/contato-bg.jpg" alt="Interior do escritório da E&amp;E Contabilidade" width="1200" height="795" loading="lazy"></figure>
-    <form class="form-card" id="form-contato" novalidate hidden>
-      <h3>Envie uma mensagem</h3>
-      <div class="field"><label for="f-nome">Nome</label><input id="f-nome" name="nome" autocomplete="name" required></div>
-      <div class="form-row">
-        <div class="field"><label for="f-tel">Telefone / WhatsApp</label><input id="f-tel" name="telefone" type="tel" autocomplete="tel" required></div>
-        <div class="field"><label for="f-mail">E-mail</label><input id="f-mail" name="email" type="email" autocomplete="email" required></div>
+    <div class="contact-flows">
+      <div class="form-card contact-guide" id="atendimento" hidden>
+        <fieldset>
+          <legend>Como podemos ajudar?</legend>
+          <div class="contact-topics">{topicos}</div>
+        </fieldset>
+        <div class="contact-result" id="atendimento-resultado" hidden>
+          <div class="contact-tip" aria-live="polite">
+            <h3>Antes de conversar</h3>
+            <p id="atendimento-dica"></p>
+          </div>
+          <div class="field">
+            <label for="atendimento-municipio">Município da propriedade <span>(opcional)</span></label>
+            <input id="atendimento-municipio" type="text" maxlength="80" placeholder="Ex. Bom Repouso, MG">
+          </div>
+          <div class="field">
+            <label for="atendimento-mensagem">Mensagem preparada</label>
+            <textarea id="atendimento-mensagem" rows="3" readonly></textarea>
+          </div>
+          <div class="contact-actions">
+            <a class="btn btn-verde" id="atendimento-whatsapp" target="_blank" rel="noopener" aria-describedby="atendimento-nota">{WA} Enviar pelo WhatsApp</a>
+          </div>
+          <p class="contact-note" id="atendimento-nota"></p>
+        </div>
       </div>
-      <div class="field"><label for="f-assunto">Assunto</label><select id="f-assunto" name="assunto" required><option value="" disabled selected>Selecione</option>{opts}</select></div>
-      <div class="field"><label for="f-msg">Como podemos ajudar?</label><textarea id="f-msg" name="mensagem"></textarea></div>
-      <label class="check"><input type="checkbox" name="lgpd" required><span>Concordo com o tratamento dos meus dados para retorno do contato, conforme a <a href="privacidade.html">Política de Privacidade</a> (LGPD).</span></label>
-      <button class="btn btn-verde" type="submit">Enviar mensagem</button>
-      <a class="btn btn-outline" data-wa data-contact="whatsapp" hidden href="#contato">{WA} Prefiro falar pelo WhatsApp</a>
-      <p class="form-status" role="status"></p>
-    </form>
+      <details class="contact-email" id="atendimento-email" hidden>
+        <summary>Prefiro enviar pelo site</summary>
+        <form class="form-card" id="form-contato" novalidate hidden>
+          <h3>Envie uma mensagem</h3>
+          <div class="field"><label for="f-nome">Nome</label><input id="f-nome" name="nome" autocomplete="name" required></div>
+          <div class="form-row">
+            <div class="field"><label for="f-tel">Telefone / WhatsApp</label><input id="f-tel" name="telefone" type="tel" autocomplete="tel" required></div>
+            <div class="field"><label for="f-mail">E-mail</label><input id="f-mail" name="email" type="email" autocomplete="email" required></div>
+          </div>
+          <div class="field"><label for="f-assunto">Assunto</label><select id="f-assunto" name="assunto" required><option value="" disabled selected>Selecione</option>{opts}</select></div>
+          <div class="field"><label for="f-msg">Como podemos ajudar?</label><textarea id="f-msg" name="mensagem"></textarea></div>
+          <label class="check"><input type="checkbox" name="lgpd" required><span>Concordo com o tratamento dos meus dados para retorno do contato, conforme a <a href="privacidade.html">Política de Privacidade</a> (LGPD).</span></label>
+          <button class="btn btn-verde" type="submit">Enviar mensagem</button>
+          <p class="form-status" role="status"></p>
+        </form>
+      </details>
+    </div>
   </div>
 </section>'''
     (RAIZ / "index.html").write_text(pagina(
