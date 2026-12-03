@@ -64,10 +64,10 @@ if (toggle && nav) {
   window.matchMedia("(max-width: 1120px)").addEventListener("change", () => setOpen(false));
 }
 
-// Link ativo conforme a seção visível (só na home)
+// Link ativo conforme a seção visível. A home atual cuida disso em home.js.
 const secoes = [...document.querySelectorAll("main section[id]")];
 const links = [...document.querySelectorAll(".main-nav a[href*='#']")];
-if (secoes.length && "IntersectionObserver" in window) {
+if (secoes.length && "IntersectionObserver" in window && !document.body.classList.contains("home")) {
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
       if (!e.isIntersecting) return;
