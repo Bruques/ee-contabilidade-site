@@ -10,7 +10,7 @@ import html
 SERVICOS = [
     ("assessoria", "Assessoria rural", "Assessoria ao Produtor Rural",
      "Organização de documentos, acompanhamento de obrigações e apoio nas decisões da propriedade.",
-     "sprout", "svc-assessoria.jpg", "#sobre", "Como acompanhamos"),
+     "sprout", "svc-assessoria.jpg", "#assessoria", "Como acompanhamos"),
     ("nota", "Nota fiscal", "Nota Fiscal Rural",
      "Orientação para emitir notas e organizar os documentos das vendas.",
      "file", "svc-nota-fiscal.jpg", "conteudos/nota-fiscal-produtor-rural.html", "Ler o guia"),
@@ -203,7 +203,7 @@ def render(ic, wa, sprite, artigos, topicos_atendimento, assuntos):
         <p class="eyebrow" data-rise>Quem somos</p>
         {titulo(["Contabilidade", "de quem conhece", "a roça."])}
         <p data-rise>A E&amp;E atende produtores rurais e empresas do agronegócio a partir de Bom Repouso e Bueno Brandão. A equipe ajuda a organizar a rotina contábil e a entender as obrigações fiscais da propriedade.</p>
-        <p data-rise>O acompanhamento parte da sua rotina de produção e de venda: o que precisa ser feito, que documentos separar e quais decisões tributárias merecem atenção antes dos prazos.</p>
+        <p id="assessoria" data-rise>O acompanhamento parte da sua rotina de produção e de venda: o que precisa ser feito, que documentos separar e quais decisões tributárias merecem atenção antes dos prazos.</p>
         <div class="actions" data-rise>
           {botao("Falar com a equipe", "#contato")}
           <a class="text-link" href="#equipe">Conheça quem atende você</a>
