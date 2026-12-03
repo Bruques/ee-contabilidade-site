@@ -1,9 +1,4 @@
-"""Monta a página inicial (layout "cinematográfico").
-
-A home tem CSS e JS próprios (assets/css/home.css e assets/js/home.js).
-As demais páginas continuam usando assets/css/style.css.
-Chamado por gerar_paginas.py.
-"""
+"""Monta a página inicial. As peças comuns ficam em layout.py. Chamado por gerar_paginas.py."""
 from layout import WA, botao, documento, esc, ic, marca_dagua, titulo
 
 # (chave, nome curto, nome completo, descrição, ícone, imagem, link, rótulo do link)
