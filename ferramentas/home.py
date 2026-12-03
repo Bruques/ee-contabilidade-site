@@ -4,7 +4,7 @@ A home tem CSS e JS próprios (assets/css/home.css e assets/js/home.js).
 As demais páginas continuam usando assets/css/style.css.
 Chamado por gerar_paginas.py.
 """
-import html
+from layout import WA, botao, documento, esc, ic, marca_dagua, titulo
 
 # (chave, nome curto, nome completo, descrição, ícone, imagem, link, rótulo do link)
 SERVICOS = [
@@ -54,40 +54,13 @@ GALERIA = [
     ("galeria-socias-morango.jpg", "Sócias da E&E na escultura de morango"),
 ]
 
-MENU = [("Início", "#inicio"), ("Sobre", "#sobre"), ("Serviços", "#servicos"), ("Reforma", "#reforma"),
-        ("Aplicativo", "#aplicativo"), ("Conteúdos", "#conteudos"), ("Contato", "#contato")]
-
 TITULO = "Contabilidade para Produtor Rural em Bom Repouso - MG | E&E Contabilidade"
 DESCRICAO = ("Contabilidade rural e para o agronegócio em Bom Repouso - MG e Sul de Minas. Assessoria ao produtor "
              "rural, nota fiscal, imposto de renda, holding rural e Reforma Tributária.")
 
 
-def esc(texto):
-    return html.escape(texto, quote=True)
-
-
-def render(ic, wa, sprite, artigos, topicos_atendimento, assuntos):
+def render(artigos, topicos_atendimento, assuntos):
     """Devolve o HTML completo da home. `artigos` é o dicionário slug -> artigo."""
-
-    def titulo(linhas, tag="h2", classe="title"):
-        spans = "".join(f'<span class="line"><span>{linha}</span></span> ' for linha in linhas)
-        return f'<{tag} class="{classe}">{spans.strip()}</{tag}>'
-
-    def botao(texto, href, classe="btn-solid"):
-        return f'<a class="btn {classe}" href="{href}"><span>{texto}</span>{ic("arrow")}</a>'
-
-    def marca_dagua(classe=""):
-        return (f'<svg class="watermark {classe}" viewBox="0 0 400 400" aria-hidden="true">'
-                '<g class="ring ring-a"><circle cx="200" cy="200" r="192" stroke-dasharray="420 90 260 60"/></g>'
-                '<g class="ring ring-b"><circle cx="200" cy="200" r="170" stroke-dasharray="180 70 520 90"/></g>'
-                '<text x="200" y="252">E&amp;E</text></svg>')
-
-    def marca():
-        return ('<a class="brand" href="#inicio" aria-label="E&amp;E Contabilidade — início">'
-                '<img src="imagens/web/logo.png" alt="" width="640" height="457">'
-                '<span><b>E&amp;E</b><small>Contabilidade</small></span></a>')
-
-    menu = "".join(f'<li><a href="{href}">{nome}</a></li>' for nome, href in MENU)
 
     chips = "".join(
         f'<button type="button" class="chip" aria-pressed="{"true" if i == 0 else "false"}" data-slide="{i}">{curto}</button>'
@@ -132,48 +105,13 @@ def render(ic, wa, sprite, artigos, topicos_atendimento, assuntos):
         for key, rotulo, icone, message, tip in topicos_atendimento)
     opcoes = "".join(f"<option>{a}</option>" for a in assuntos)
 
-    links_servicos = "".join(f'<li><a href="{href}">{nome}</a></li>' for _, _c, nome, _d, _i, _m, href, _r in SERVICOS)
-
     ld = ('{"@context":"https://schema.org","@type":"AccountingService","name":"E&E Contabilidade",'
           '"description":"Contabilidade para produtor rural e agronegócio em Bom Repouso - MG.",'
           '"address":{"@type":"PostalAddress","addressLocality":"Bom Repouso","addressRegion":"MG","addressCountry":"BR"},'
           '"areaServed":["Bom Repouso","Sul de Minas"],"knowsAbout":["Contabilidade rural","Reforma Tributária",'
           '"Nota fiscal do produtor rural","Imposto de Renda do produtor rural","Holding rural"]}')
 
-    return f'''<!doctype html>
-<html lang="pt-BR" class="no-js">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(TITULO)}</title>
-<meta name="description" content="{esc(DESCRICAO)}">
-<meta property="og:type" content="website">
-<meta property="og:locale" content="pt_BR">
-<meta property="og:title" content="{esc(TITULO)}">
-<meta property="og:description" content="{esc(DESCRICAO)}">
-<meta property="og:image" content="imagens/web/hero.jpg">
-<meta name="theme-color" content="#10231d">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baskervville&family=Red+Hat+Display:wght@500;600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/home.css">
-<script type="application/ld+json">{ld}</script>
-</head>
-<body class="home">
-<a class="skip-link" href="#conteudo-principal">Ir para o conteúdo</a>
-{sprite}
-<header class="site-header">
-  {marca()}
-  <nav class="main-nav" id="menu" aria-label="Principal"><ul>{menu}</ul></nav>
-  <div class="header-side">
-    {botao("Iniciar atendimento", "#contato", "btn-light header-cta")}
-    <button class="nav-toggle" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">{ic("menu")}</button>
-  </div>
-</header>
-
-<main id="conteudo-principal">
-
-<section class="panel hero" id="inicio">
+    corpo = f'''<section class="panel hero" id="inicio">
   <div class="panel-inner">
     <img class="hero-bg" src="imagens/web/hero.jpg" alt="Ilustração de um produtor rural em uma plantação de morangos no Sul de Minas" width="1774" height="887" fetchpriority="high">
     <div class="hero-head">
@@ -338,7 +276,7 @@ def render(ic, wa, sprite, artigos, topicos_atendimento, assuntos):
         {titulo(["Vamos conversar", "sobre a sua", "propriedade?"])}
         <p data-rise>Escolha o assunto. O site ajuda a organizar as informações para a primeira conversa com a equipe.</p>
         <div class="contato-cards">
-          <a data-wa data-contact="whatsapp" hidden>{wa}<span>WhatsApp</span></a>
+          <a data-wa data-contact="whatsapp" hidden>{WA}<span>WhatsApp</span></a>
           <a data-contact="telefone" hidden>{ic("phone")}<span>Telefone</span></a>
           <a data-contact="email" hidden>{ic("mail")}<span>E-mail</span></a>
           <a data-contact="instagram" hidden>{ic("insta")}<span>Instagram</span></a>
@@ -361,7 +299,7 @@ def render(ic, wa, sprite, artigos, topicos_atendimento, assuntos):
               <label for="atendimento-mensagem">Mensagem preparada</label>
               <textarea id="atendimento-mensagem" rows="3" readonly></textarea>
             </div>
-            <a class="btn btn-solid" id="atendimento-whatsapp" target="_blank" rel="noopener" aria-describedby="atendimento-nota"><span>Enviar pelo WhatsApp</span>{wa}</a>
+            <a class="btn btn-solid" id="atendimento-whatsapp" target="_blank" rel="noopener" aria-describedby="atendimento-nota"><span>Enviar pelo WhatsApp</span>{WA}</a>
             <p class="contact-note" id="atendimento-nota"></p>
           </div>
         </div>
@@ -400,33 +338,5 @@ def render(ic, wa, sprite, artigos, topicos_atendimento, assuntos):
       </div>
     </div>
   </div>
-</section>
-</main>
-
-<footer class="site-footer">
-  {marca_dagua("wm-footer")}
-  <div class="footer-top">
-    {marca()}
-    <p>Você cuida da produção.<br>A E&amp;E ajuda a cuidar do resto.</p>
-    {botao("Iniciar atendimento", "#contato", "btn-light")}
-  </div>
-  <div class="footer-cols">
-    <div><h2>E&amp;E</h2><ul><li><a href="#sobre">Quem somos</a></li><li><a href="#equipe">Equipe</a></li><li><a href="#aplicativo">Aplicativo</a></li><li><a href="conteudos/index.html">Conteúdos</a></li></ul></div>
-    <div><h2>Serviços</h2><ul>{links_servicos}</ul></div>
-    <div><h2>Informação</h2><ul><li><a href="#reforma">Reforma Tributária</a></li><li><a href="privacidade.html">Política de Privacidade</a></li><li><a href="termos.html">Termos de Uso</a></li></ul></div>
-    <div><h2>Escritórios</h2><ul><li>Bom Repouso - MG</li><li>Bueno Brandão - MG</li></ul></div>
-  </div>
-  <div class="footer-bottom">
-    <span>© <span id="ano">2026</span> E&amp;E Contabilidade. Todos os direitos reservados.</span>
-    <a class="to-top" href="#inicio">Voltar ao topo <span class="round" aria-hidden="true">↑</span></a>
-  </div>
-</footer>
-<a class="wa-float" hidden data-wa href="#contato" aria-label="Falar pelo WhatsApp">{wa}</a>
-<script src="assets/vendor/gsap.min.js"></script>
-<script src="assets/vendor/lenis.min.js"></script>
-<script src="assets/js/site.js"></script>
-<script src="assets/js/home.js"></script>
-<script>document.getElementById("ano").textContent = new Date().getFullYear();</script>
-</body>
-</html>
-'''
+</section>'''
+    return documento(TITULO, DESCRICAO, corpo, home=True, classe="home", ld=ld)

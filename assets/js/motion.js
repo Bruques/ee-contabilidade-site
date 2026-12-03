@@ -1,4 +1,4 @@
-/* E&E Contabilidade — movimento da página inicial.
+/* E&E Contabilidade — movimento das páginas.
    Sem JavaScript, ou com "reduzir movimento" ligado, todo o conteúdo fica visível e parado. */
 (() => {
   const root = document.documentElement;
@@ -58,7 +58,7 @@
     const y = window.scrollY;
 
     // cabeçalho some ao descer e volta ao subir
-    header.classList.toggle("solid", y > vh * 0.6);
+    header.classList.toggle("solid", y > Math.min(vh, panels[0].offsetHeight) * 0.6);
     const menuOpen = document.querySelector(".main-nav.open");
     if (y < vh * 0.5 || y < lastY - 4 || menuOpen) header.classList.remove("away");
     else if (y > lastY + 4) header.classList.add("away");
@@ -68,7 +68,8 @@
       panels.forEach((panel, i) => {
         const next = panels[i + 1];
         if (!next) return;
-        const p = clamp(1 - next.getBoundingClientRect().top / vh);
+        // aberturas mais baixas que a tela começam sem sombra
+        const p = clamp(1 - next.getBoundingClientRect().top / Math.min(vh, panel.offsetHeight));
         panel.style.setProperty("--shade", (p * 0.55).toFixed(3));
         // a seção coberta sobe a cerca de 7,5% da velocidade da rolagem
         panel.firstElementChild.style.transform = p > 0 ? `translate3d(0, ${(-p * vh * 0.075).toFixed(1)}px, 0)` : "";
@@ -108,7 +109,8 @@
     const panel = target.closest(".panel");
     if (!panel) return false;
     const inside = target === panel ? 0 : target.getBoundingClientRect().top - panel.getBoundingClientRect().top - 90;
-    const y = panelTop(panel) + inside;
+    // não passa do ponto em que a próxima seção começaria a cobrir esta
+    const y = panelTop(panel) + (curtainOn() ? Math.min(inside, Math.max(0, panel.offsetHeight - window.innerHeight)) : inside);
     if (lenis) lenis.scrollTo(y, { immediate: instant, duration: 1.4, force: true });
     else window.scrollTo({ top: y, behavior: instant || reduced ? "auto" : "smooth" });
     return true;
@@ -147,51 +149,54 @@
     }
   });
 
-  /* ---------- carrossel da abertura ---------- */
-  const hero = document.querySelector(".hero");
-  const chips = [...hero.querySelectorAll(".chip")];
-  const slides = [...hero.querySelectorAll(".slide-text, .slide-card")];
-  const counter = hero.querySelector(".slide-current");
-  const thumb = hero.querySelector(".track i");
-  const DURATION = 7000;
-  let index = 0;
-  let elapsed = 0;
-  let stopped = reduced;
-  let paused = false;
+  /* ---------- carrossel da abertura (só na home) ---------- */
+  const carousel = (hero) => {
+    const chips = [...hero.querySelectorAll(".chip")];
+    const slides = [...hero.querySelectorAll(".slide-text, .slide-card")];
+    const counter = hero.querySelector(".slide-current");
+    const thumb = hero.querySelector(".track i");
+    const DURATION = 7000;
+    let index = 0;
+    let elapsed = 0;
+    let stopped = reduced;
+    let paused = false;
 
-  const show = (i) => {
-    index = (i + chips.length) % chips.length;
-    elapsed = 0;
-    chips.forEach((chip, n) => chip.setAttribute("aria-pressed", String(n === index)));
-    slides.forEach((el) => el.classList.toggle("on", Number(el.dataset.slide) === index));
-    counter.textContent = String(index + 1).padStart(2, "0");
-    thumb.style.transform = `translateX(${index * 100}%)`;
-    const chip = chips[index];
-    const strip = chip.parentElement;
-    if (strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: chip.offsetLeft - 20, behavior: reduced ? "auto" : "smooth" });
-  };
-  // Depois que a pessoa escolhe, a troca automática para.
-  const choose = (i) => { stopped = true; hero.style.setProperty("--progress", 1); show(i); };
-
-  chips.forEach((chip, i) => chip.addEventListener("click", () => choose(i)));
-  hero.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => choose(index + Number(b.dataset.step))));
-  hero.addEventListener("pointerover", (e) => { paused = Boolean(e.target.closest("a, button, .slide-text")); });
-  hero.addEventListener("pointerleave", () => { paused = false; });
-
-  if (!reduced) {
-    let before = performance.now();
-    const tick = (now) => {
-      const delta = Math.min(100, now - before);
-      before = now;
-      if (!stopped && !paused && window.scrollY < window.innerHeight * 0.5 && !hero.contains(document.activeElement)) {
-        elapsed += delta;
-        hero.style.setProperty("--progress", clamp(elapsed / DURATION).toFixed(3));
-        if (elapsed >= DURATION) show(index + 1);
-      }
-      requestAnimationFrame(tick);
+    const show = (i) => {
+      index = (i + chips.length) % chips.length;
+      elapsed = 0;
+      chips.forEach((chip, n) => chip.setAttribute("aria-pressed", String(n === index)));
+      slides.forEach((el) => el.classList.toggle("on", Number(el.dataset.slide) === index));
+      counter.textContent = String(index + 1).padStart(2, "0");
+      thumb.style.transform = `translateX(${index * 100}%)`;
+      const chip = chips[index];
+      const strip = chip.parentElement;
+      if (strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: chip.offsetLeft - 20, behavior: reduced ? "auto" : "smooth" });
     };
-    requestAnimationFrame(tick);
-  }
+    // Depois que a pessoa escolhe, a troca automática para.
+    const choose = (i) => { stopped = true; hero.style.setProperty("--progress", 1); show(i); };
+
+    chips.forEach((chip, i) => chip.addEventListener("click", () => choose(i)));
+    hero.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => choose(index + Number(b.dataset.step))));
+    hero.addEventListener("pointerover", (e) => { paused = Boolean(e.target.closest("a, button, .slide-text")); });
+    hero.addEventListener("pointerleave", () => { paused = false; });
+
+    if (!reduced) {
+      let before = performance.now();
+      const tick = (now) => {
+        const delta = Math.min(100, now - before);
+        before = now;
+        if (!stopped && !paused && window.scrollY < window.innerHeight * 0.5 && !hero.contains(document.activeElement)) {
+          elapsed += delta;
+          hero.style.setProperty("--progress", clamp(elapsed / DURATION).toFixed(3));
+          if (elapsed >= DURATION) show(index + 1);
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  };
+  const hero = document.querySelector(".hero");
+  if (hero) carousel(hero);
 
   /* ---------- entradas ---------- */
   if (motion && "IntersectionObserver" in window) {
@@ -199,10 +204,10 @@
 
     // abertura: título linha a linha, depois o restante em sequência
     gsap.timeline({ defaults: { ease: "power4.out" } })
-      .from(".hero .line > span", { yPercent: 112, duration: 1.1, stagger: 0.14 }, 0.1)
-      .from(".hero [data-intro]", { autoAlpha: 0, y: 22, duration: 0.9, stagger: 0.14 }, 0.5);
+      .from(".hero .line > span, .top .line > span", { yPercent: 112, duration: 1.1, stagger: 0.14 }, 0.1)
+      .from(".hero [data-intro], .top [data-intro]", { autoAlpha: 0, y: 22, duration: 0.9, stagger: 0.14 }, 0.5);
 
-    const titles = [...document.querySelectorAll(".panel:not(.hero) .title")];
+    const titles = [...document.querySelectorAll(".panel .title")];
     const rises = [...document.querySelectorAll("[data-rise]")];
     titles.forEach((t) => gsap.set(t.querySelectorAll(".line > span"), { yPercent: 112 }));
     gsap.set(rises, { opacity: 0, y: 34 });

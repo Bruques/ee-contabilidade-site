@@ -16,37 +16,39 @@ Evite: aparência de render ou ilustração, HDR, brilho exagerado, pôr do sol 
 
 ## Imagens novas
 
+As imagens 2 a 9 também são capas dos artigos, em tela cheia, e aparecem recortadas nos cards. Por isso: formato horizontal, assunto no centro e folga nas bordas.
+
 ### 1. Abertura — `hero.jpg` (horizontal 3:2)
 ```
 Plano aberto de uma propriedade de morango na serra. À direita, ocupando o terço direito, uma produtora de uns 45 anos vista de três quartos, conferindo uma caixa de morangos. Os dois terços da esquerda ficam escuros e calmos (vegetação em sombra), sem objetos importantes, porque vai entrar um texto grande ali. Horizonte no terço superior.
 ```
 
-### 2. Assessoria — `svc-assessoria.jpg` (quadrada)
+### 2. Assessoria — `svc-assessoria.jpg` (horizontal 3:2)
 ```
 Mesa de madeira na varanda de uma casa de roça: duas pessoas, vistas parcialmente, revisando juntas uma pasta de documentos, com uma caneca de café ao lado. Enquadramento fechado, assunto no centro.
 ```
 
-### 3. Nota fiscal — `svc-nota-fiscal.jpg` (quadrada)
+### 3. Nota fiscal — `svc-nota-fiscal.jpg` (horizontal 3:2)
 ```
 Caixas de morango empilhadas na carroceria de uma caminhonete. Em primeiro plano, mãos de um produtor segurando uma folha de papel de conferência, sem texto legível. Assunto no centro.
 ```
 
-### 4. Gestão tributária — `svc-gestao.jpg` (quadrada)
+### 4. Gestão tributária — `svc-gestao.jpg` (horizontal 3:2)
 ```
 Vista levemente de cima de uma mesa de trabalho rústica: caderno de contas com anotações ilegíveis, calculadora, lápis, alguns morangos num pote. Mãos fazendo contas. Assunto no centro.
 ```
 
-### 5. Imposto de Renda — `svc-ir.jpg` (quadrada)
+### 5. Imposto de Renda — `svc-ir.jpg` (horizontal 3:2)
 ```
 Mãos separando recibos e notas de papel em pastas de cartolina sobre uma mesa de cozinha de fazenda, luz de janela. Nenhum texto legível. Assunto no centro.
 ```
 
-### 6. Holding rural — `svc-holding.jpg` (quadrada)
+### 6. Holding rural — `svc-holding.jpg` (horizontal 3:2)
 ```
 Três gerações de uma família (avô, filha, neto) vistas de costas, paradas lado a lado, olhando a propriedade e a serra. Assunto no centro, bastante céu suave.
 ```
 
-### 7. Certificado digital — `svc-certificado.jpg` (quadrada)
+### 7. Certificado digital — `svc-certificado.jpg` (horizontal 3:2)
 ```
 Close de uma mão conectando um pequeno token USB genérico em um notebook sobre uma mesa de madeira, com uma janela ao fundo mostrando plantação desfocada. Tela do notebook desfocada e sem texto.
 ```

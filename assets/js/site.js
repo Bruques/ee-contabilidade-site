@@ -64,19 +64,6 @@ if (toggle && nav) {
   window.matchMedia("(max-width: 1120px)").addEventListener("change", () => setOpen(false));
 }
 
-// Link ativo conforme a seção visível. A home atual cuida disso em home.js.
-const secoes = [...document.querySelectorAll("main section[id]")];
-const links = [...document.querySelectorAll(".main-nav a[href*='#']")];
-if (secoes.length && "IntersectionObserver" in window && !document.body.classList.contains("home")) {
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      links.forEach((l) => l.classList.toggle("ativo", l.hash === (e.target.id === "assessoria" ? "#servicos" : `#${e.target.id}`)));
-    });
-  }, { rootMargin: "-40% 0px -55% 0px" });
-  secoes.forEach((s) => io.observe(s));
-}
-
 // As fotos continuam acessíveis diretamente se o diálogo não estiver disponível.
 const gallery = document.querySelector(".galeria");
 const photoDialog = document.querySelector(".photo-dialog");
