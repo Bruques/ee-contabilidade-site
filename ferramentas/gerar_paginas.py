@@ -375,8 +375,11 @@ REFORMA = [("percent", "CBS e IBS", "Entenda como os novos tributos podem impact
            ("clipboard", "Novas obrigações fiscais", "Prepare sua propriedade para as mudanças."),
            ("trend", "Planejamento tributário", "Antecipe impactos e organize sua operação."),
            ("compass", "Acompanhamento especializado", "Conte com orientação durante a transição.")]
-BENEF = [("filecheck", "Emita notas fiscais pelo celular"), ("folder", "Organize as informações das suas emissões"),
-         ("headset", "Conte com o suporte da equipe E&E")]
+BENEF = [
+    ("filecheck", "Emita notas fiscais pelo celular", "Prepare a nota da venda mesmo longe do escritório."),
+    ("folder", "Organize suas emissões", "Mantenha à mão as informações das notas da propriedade."),
+    ("headset", "Conte com a equipe E&E", "Tire dúvidas sobre o primeiro acesso ou uma emissão."),
+]
 ASSUNTOS = ["Assessoria ao Produtor Rural", "Nota Fiscal Rural", "Reforma Tributária", "Imposto de Renda", "Holding Rural",
             "Certificado Digital", "Aplicativo", "Outro"]
 
@@ -404,7 +407,10 @@ def gerar_home():
       <span class="service-action">{rotulo}</span></a></li>'''
                   for t, d, i, href, rotulo in SERVICOS)
     ref = "".join(f'<li class="card-ref">{ic(i)}<div><h3>{t}</h3><p>{d}</p></div></li>' for i, t, d in REFORMA)
-    ben = "".join(f'<li class="benef">{ic(i)}<span>{t}</span></li>' for i, t in BENEF)
+    ben = "".join(
+        f'<li class="benef">{ic(icon)}<div><strong>{title}</strong><p>{description}</p></div></li>'
+        for icon, title, description in BENEF
+    )
     galeria = [
         ("g-main", "galeria-equipe-morango.jpg", "Equipe da E&E em frente à escultura de morango", 1800, 1350),
         ("g-a", "galeria-escritorio.jpg", "Sala de reuniões da E&E Contabilidade", 1400, 933),
@@ -433,7 +439,9 @@ def gerar_home():
       </div>
     </div>
     <figure class="hero-visual">
-      <img src="imagens/web/hero.jpg" alt="Ilustração de um produtor rural em uma plantação de morangos no Sul de Minas" width="1774" height="887" fetchpriority="high">
+      <div class="hero-media">
+        <img src="imagens/web/hero.jpg" alt="Ilustração de um produtor rural em uma plantação de morangos no Sul de Minas" width="1774" height="887" fetchpriority="high">
+      </div>
       <figcaption>Escritórios em Bom Repouso e Bueno Brandão</figcaption>
     </figure>
   </div>
@@ -446,13 +454,13 @@ def gerar_home():
       <h2 class="section-title">Contabilidade para sua propriedade.</h2>
       <p>Encontre orientação para o que precisa resolver agora e para as decisões que exigem planejamento.</p>
     </div>
-    <ul class="service-list" data-scroll-reveal>{svc}</ul>
+    <ul class="service-list">{svc}</ul>
   </div>
 </section>
 
 <section class="section assessoria" id="assessoria">
   <div class="container">
-    <div class="assessoria-intro" data-scroll-reveal>
+    <div class="assessoria-intro">
       <div>
         <span class="eyebrow">Assessoria ao produtor rural</span>
         <h2 class="section-title">Como a E&amp;E acompanha sua propriedade</h2>
@@ -489,7 +497,7 @@ def gerar_home():
       <a class="btn btn-dourado" href="conteudos/reforma-tributaria-produtor-rural.html">Leia o guia da Reforma</a>
       <a class="text-link reforma-mais" href="conteudos/cbs-ibs-agronegocio.html">Entenda CBS e IBS no agronegócio</a>
     </div>
-    <ul class="reforma-cards" data-scroll-reveal>{ref}</ul>
+    <ul class="reforma-cards">{ref}</ul>
   </div>
 </section>
 
@@ -500,21 +508,23 @@ def gerar_home():
       <h2 class="section-title">Nota fiscal rural<br>na palma da mão.</h2>
       <p>O aplicativo leva a rotina da nota fiscal rural para o celular, inclusive quando a venda acontece longe do escritório.</p>
       <ul class="benef-list">{ben}</ul>
-      <a class="btn btn-verde" href="?assunto=app#contato">Quero usar o aplicativo</a>
+      <a class="btn btn-dourado" href="?assunto=app#contato">Quero usar o aplicativo</a>
     </div>
-    <figure class="app-visual" data-scroll-reveal>
+    <figure class="app-visual">
       <picture>
         <source type="image/webp" srcset="imagens/web/app-em-uso-640.webp 640w, imagens/web/app-em-uso.webp 1120w" sizes="(max-width: 760px) 88vw, 45vw">
         <img src="imagens/web/app-em-uso.webp" alt="Ilustração de uma mão segurando um iPhone com a tela de login do aplicativo E&amp;E Contabilidade" width="1120" height="1400" loading="lazy" decoding="async">
       </picture>
-      <figcaption>Aplicativo E&amp;E · Tela de acesso</figcaption>
+      <figcaption>
+        <span>Aplicativo E&amp;E · Tela de acesso</span>
+      </figcaption>
     </figure>
   </div>
 </section>
 
 <section class="section sobre" id="sobre">
   <div class="container sobre-grid">
-    <figure class="sobre-foto" data-scroll-reveal>
+    <figure class="sobre-foto">
       <img src="imagens/web/sobre-equipe.jpg" alt="Sócias da E&amp;E Contabilidade no escritório" loading="lazy" width="1600" height="1066">
       <figcaption>Sócias da E&amp;E Contabilidade</figcaption>
     </figure>
@@ -533,7 +543,7 @@ def gerar_home():
       <span class="eyebrow">Nossa equipe</span>
       <h2 class="section-title">Conheça quem cuida do seu negócio.</h2>
     </div>
-    <div class="galeria" data-scroll-reveal>{fotos}</div>
+    <div class="galeria">{fotos}</div>
     <dialog class="photo-dialog" aria-labelledby="photo-caption">
       <form method="dialog"><button autofocus class="btn btn-outline">Fechar</button></form>
       <figure><img src="imagens/web/galeria-equipe-morango.jpg" alt="" loading="lazy"><figcaption id="photo-caption"></figcaption></figure>
