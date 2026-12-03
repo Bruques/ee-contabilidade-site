@@ -148,6 +148,12 @@ dd { font: 600 clamp(1.7rem, 2.7vw, 2.8rem)/1.15 var(--display); font-variant-nu
 .figures dd { display: grid; }
 .figures small { font: 400 .8rem/1.4 var(--text); opacity: .75; }
 
+/* Livro Caixa: foto à esquerda, para alternar com a Reforma logo abaixo. */
+@media (min-width: 901px) {
+  .ledger .split { grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); }
+  .ledger .media-bleed { margin: 0 0 0 calc(var(--pad) * -1); border-radius: 0 var(--radius) var(--radius) 0; }
+}
+@media (max-width: 900px) { .ledger .split-text { order: -1; } .ledger .media-bleed { margin-left: calc(var(--pad) * -1); margin-right: 0; border-radius: 0 var(--radius) var(--radius) 0; } .ledger .media-bleed img { object-position: 20% 50%; } }
 .highlights { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: clamp(30px, 6vh, 70px); }
 .highlights.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .highlights li { display: flex; gap: 16px; align-items: flex-start; padding: 4px 22px; }

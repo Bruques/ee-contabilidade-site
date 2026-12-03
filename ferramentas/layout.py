@@ -90,6 +90,7 @@ MENU = [("Início", "#inicio"), ("Sobre", "#sobre"), ("Serviços", "#servicos"),
 
 SERVICOS_RODAPE = [
     ("Assessoria ao Produtor Rural", "#assessoria"),
+    ("Livro Caixa", "#livro-caixa"),
     ("Nota Fiscal Rural", "conteudos/nota-fiscal-produtor-rural.html"),
     ("Gestão Tributária", "conteudos/planejamento-tributario-agronegocio.html"),
     ("Imposto de Renda", "conteudos/imposto-de-renda-produtor-rural.html"),

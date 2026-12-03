@@ -87,7 +87,7 @@
 
     let current = panels[0];
     panels.forEach((panel) => { if (panel.getBoundingClientRect().top < vh * 0.45) current = panel; });
-    const id = current.id === "equipe" ? "sobre" : current.id;
+    const id = { equipe: "sobre", "livro-caixa": "servicos" }[current.id] || current.id;
     navLinks.forEach((link) => link.classList.toggle("ativo", link.hash === `#${id}`));
   };
   const queue = () => {

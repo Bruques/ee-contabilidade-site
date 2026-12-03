@@ -30,6 +30,13 @@ REFORMA = [
     ("compass", "Acompanhamento", "Conte com orientação durante a transição."),
 ]
 
+LIVRO_CAIXA = [
+    ("user", "Imposto de Renda", "É a base para apurar o resultado da atividade rural na declaração."),
+    ("trend", "Prejuízos", "Com a escrituração em dia, prejuízos podem ser compensados nos termos da lei."),
+    ("filecheck", "Comprovação", "Cada lançamento fica ligado à nota ou ao recibo que o comprova."),
+    ("chart", "Decisões", "Mostra quanto a propriedade recebe, gasta e investe."),
+]
+
 BENEFICIOS = [
     ("filecheck", "Emita pelo celular", "Prepare a nota da venda mesmo longe do escritório."),
     ("folder", "Organize as emissões", "Mantenha à mão as informações das notas da propriedade."),
@@ -170,6 +177,28 @@ def render(artigos, topicos_atendimento, assuntos):
       {botao("Falar com a equipe", "#contato", "btn-light")}
       <a class="text-link" href="?assunto=geral#contato">Não sabe qual é o seu caso? Prepare a pergunta</a>
     </div>
+  </div>
+</section>
+
+<section class="panel light ledger" id="livro-caixa">
+  <div class="panel-inner">
+    <div class="split">
+      <figure class="media media-bleed" data-rise>
+        <img data-parallax src="imagens/web/svc-assessoria.jpg" alt="Ilustração de um produtor rural cuidando de uma plantação de morangos" loading="lazy">
+        <figcaption class="glass-dark tag">Receitas, despesas<br>e investimentos</figcaption>
+      </figure>
+      <div class="split-text">
+        <p class="eyebrow" data-rise>Livro Caixa do produtor rural</p>
+        {titulo(["Quem produz", "precisa do", "Livro Caixa."])}
+        <p data-rise>O Livro Caixa registra o que entra e o que sai da atividade rural. Sem ele em ordem, fica difícil comprovar despesas, declarar com segurança e saber se a safra deu resultado.</p>
+        <p data-rise><strong>A E&amp;E faz o Livro Caixa do produtor rural.</strong> Você separa as notas e os recibos, e a equipe orienta o que precisa ser registrado. A forma de entrega depende do faturamento de cada produtor.</p>
+        <div class="actions" data-rise>
+          {botao("Quero fazer meu Livro Caixa", "?assunto=documentos#contato")}
+          <a class="text-link" href="conteudos/imposto-de-renda-produtor-rural.html">Entenda no Imposto de Renda</a>
+        </div>
+      </div>
+    </div>
+    <ul class="highlights">{destaques(LIVRO_CAIXA)}</ul>
   </div>
 </section>
 
