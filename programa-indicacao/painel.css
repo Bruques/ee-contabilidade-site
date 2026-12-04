@@ -25,20 +25,14 @@ main{padding-block:20px 70px}
 .btn.forte:hover,.btn.ouro:hover{filter:brightness(1.12)}
 .btn.perigo{color:var(--alerta)}
 .link{background:none;border:0;padding:0;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--linha);font-weight:600}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
-.kpi{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:16px 18px}
-.kpi small{display:block;color:var(--suave);font-size:.82rem}
-.kpi strong{display:block;font:600 clamp(1.4rem,2.6vw,2rem)/1.3 "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.kpi span{font-size:.8rem;color:var(--suave)}
-.kpi.dest{background:var(--verde);border-color:var(--verde)}
-.kpi.dest :is(small,span){color:var(--ouro)} .kpi.dest strong{color:var(--papel)}
 .card{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:clamp(16px,2.4vw,26px);margin-bottom:18px}
 .card h2{font-size:1.3rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.card h2 .conta{font-size:.8rem;background:var(--linho);border-radius:999px;padding:2px 10px}
+.conta{font-size:.8rem;background:var(--linho);border-radius:999px;padding:2px 10px}
 .sub{margin:4px 0 8px;color:var(--suave);font-size:.88rem}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;align-items:center;padding:14px 0;border-top:1px solid var(--linho)}
 .item p{margin:2px 0 0;font-size:.86rem;color:var(--suave);overflow-wrap:anywhere}
-.item .acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.item .acoes{justify-content:flex-end}
 .valor{font:600 1.35rem "Red Hat Display",sans-serif;margin-right:6px;font-variant-numeric:tabular-nums}
 .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.75rem;font-weight:600;white-space:nowrap;background:var(--linho)}
 .t-fechou{background:#f5e9c8;color:#6d531a} .t-pagar{background:var(--ouro);color:var(--verde-p)} .t-pago{background:#dcebe0;color:#1d4a33} .t-perdida{background:#eee;color:#666} .t-atraso{background:#f6dcd7;color:var(--alerta)}
@@ -77,6 +71,73 @@ label{display:block;font-size:.8rem;font-weight:600;margin-bottom:4px}
 .erro{color:var(--alerta);font-size:.86rem;margin:10px 0 0}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--verde);color:var(--ouro);padding:10px 20px;border-radius:999px;font-size:.88rem;opacity:0;pointer-events:none;transition:opacity .16s;z-index:9}
 #toast.on{opacity:1}
-@media(max-width:860px){.kpis{grid-template-columns:1fr 1fr}.item{grid-template-columns:minmax(0,1fr)}.item .acoes{justify-content:flex-start}.topo{position:static}}
-@media(max-width:560px){.campos{grid-template-columns:1fr}.largura{padding-inline:14px}.filtros select{flex:1 1 40%}}
+@media(max-width:860px){.item{grid-template-columns:minmax(0,1fr)}.item .acoes{justify-content:flex-start}.topo{position:static}}
+@media(max-width:560px){.campos{grid-template-columns:1fr}.largura{padding-inline:14px}.filtros select{flex:1 1 40%}.topo .largura{gap:8px 10px}.topo img{height:34px}.topo h1{font-size:1rem}.topo nav{order:3;width:100%;gap:2px}.topo nav a{padding:7px 9px;font-size:.83rem}.topo .ouro{padding-inline:11px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+
+.abertura{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin-bottom:16px}
+.abertura h2{font-size:clamp(1.55rem,3vw,2rem)}
+.abertura p{margin:0}
+.atalhos{display:flex;flex-wrap:wrap;gap:8px 18px;margin:-5px 0 14px;font-size:.9rem}
+.atalhos .link{color:var(--verde)}
+h3[tabindex="-1"]{scroll-margin-top:84px}
+.primeiro p{max-width:63ch;margin:10px 0 20px;color:var(--suave)}
+.card h3,.comercial h3{font-size:1.23rem}
+.fila-recompensas{padding:0;overflow:hidden}
+.fila-cabecalho{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px 22px;padding:16px clamp(16px,2.4vw,26px);background:var(--verde);color:var(--papel)}
+.fila-cabecalho h3{color:inherit}
+.fila-cabecalho p{margin:4px 0 0;color:#ece6d6;font-size:.9rem}
+.fila-total{text-align:right}
+.fila-total strong{display:block;color:#f4dba6;font:700 clamp(1.4rem,3vw,2.05rem)/1.15 "Red Hat Display",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.fila-total span{font-size:.85rem;color:#ece6d6}
+.fila-grupo{padding:12px clamp(16px,2.4vw,26px) 0}
+.fila-grupo+.fila-grupo{border-top:1px solid var(--linha)}
+.fila-grupo h4{margin:0}
+.fila-grupo .item:first-of-type{border-top:0}
+.fila-grupo .tag{font-size:.82rem}
+.fila-grupo .item .btn:not(.forte){background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+.fila-grupo .item .btn:not(.forte):hover{background:var(--linho)}
+.comercial{margin:24px 0}
+.comercial-cabecalho{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-bottom:10px}
+.comercial-cabecalho p{margin:0}
+.quadro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.coluna{background:var(--linho);border:1px solid var(--linha);padding:12px;border-radius:14px;min-width:0}
+.coluna h4{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;color:var(--verde-p);font-weight:700}
+.coluna .conta{background:#fff}
+.coluna-vazia{font-size:.88rem;color:var(--suave);margin:0;padding:8px 0}
+.tarefa{border:1px solid var(--linha);border-radius:10px;background:#fff;padding:12px;overflow-wrap:anywhere}
+.tarefa+.tarefa{margin-top:8px}
+.tarefa-nome{font-weight:700}
+.tarefa p{font-size:.88rem;color:var(--suave);margin:2px 0}
+.tarefa .tarefa-data{margin-top:7px}
+.tarefa .tarefa-proximo{color:var(--texto);margin-top:6px}
+.tarefa .acoes{margin-top:10px}
+.tarefa .btn{padding:6px 10px;white-space:normal}
+.resumo-financeiro{display:grid;grid-template-columns:minmax(0,2fr) minmax(230px,1fr);gap:12px;align-items:start}
+.resumo-financeiro h3 .conta{display:inline-block;margin-left:5px}
+.honorario-item:first-of-type{margin-top:12px}
+.honorario-item>.btn{justify-self:start}
+.honorario-item:last-child{padding-bottom:0}
+.pago-mes .valor{display:block;margin-top:10px}
+.pago-mes .link{font-size:.9rem}
+.resumo-pagamento{padding:12px 14px;background:var(--papel);border-radius:9px;margin-bottom:12px}
+.outras-acoes{margin-top:14px;border-top:1px solid var(--linha);padding-top:10px}
+.outras-acoes summary{cursor:pointer;font-weight:600;font-size:.9rem}
+.outras-acoes .acoes{margin-top:10px}
+.caixa label{font-size:.88rem}
+:where(.tarefa,.item,.outras-acoes) .btn{max-width:100%;white-space:normal}
+@media(max-width:760px){
+  h3[tabindex="-1"]{scroll-margin-top:16px}
+  .quadro,.resumo-financeiro{grid-template-columns:minmax(0,1fr)}
+  .resumo-financeiro .card{margin-bottom:0}
+}
+@media(max-width:560px){
+  main{padding-top:14px}
+  .abertura{margin-bottom:10px}
+  .fila-cabecalho{justify-content:space-between;gap:8px}
+  .fila-total{text-align:left}
+  .fila-grupo .item .acoes{gap:6px}
+  .fila-grupo .valor{flex-basis:100%}
+  .tarefa .btn{padding:8px 12px}
+  .caixa{padding:16px}
+}

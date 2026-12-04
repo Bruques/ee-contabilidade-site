@@ -1,7 +1,9 @@
 /* Painel Indique e Ganhe. Recompensa = valor integral do 1º honorário pago pelo indicado. */
 const KEY = "ee-indique-ganhe-v2", KEY_ANTIGA = "ee-indique-ganhe-demo-v1";
 
-const ETAPAS = { contato: "Em conversa", fechou: "Aguardando honorário", pagar: "A pagar", pago: "Recompensa paga", perdida: "Não fechou" };
+const COMERCIAL = { novo: "A contatar", reuniao: "Reunião marcada", contato: "Em negociação" };
+const ETAPAS = { ...COMERCIAL, fechou: "Aguardando 1º honorário", pagar: "Recompensa a pagar", pago: "Recompensa paga", perdida: "Não fechou" };
+const comercial = etapa => Object.hasOwn(COMERCIAL, etapa);
 const SERVICOS = ["Assessoria rural", "Nota fiscal", "Livro Caixa", "Imposto de Renda", "Gestão tributária", "Holding rural", "Certificado digital", "Outro"];
 const FORMAS = ["Pix", "Dinheiro", "Transferência"];
 
@@ -20,9 +22,9 @@ const soma = (lista, campo = "valor") => lista.reduce((t, x) => t + (x[campo] ||
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 /* Aceita "1000", "1.000", "1.000,50" e "1000.50". */
 function dinheiro(texto) {
-  let s = String(texto).replace(/[^\d.,]/g, "");
-  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
-  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  let s = String(texto).trim().replace(/^R\$\s*/, "");
+  if (/^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+  else if (!/^\d+\.\d{1,2}$/.test(s)) return null;
   const n = Number(s);
   return s && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
 }
@@ -44,6 +46,9 @@ function normaliza(d) {
     id: Number(i.id), pessoa: Number(i.pessoa), nome: txt(i.nome), fone: txt(i.fone), servico: txt(i.servico), obs: txt(i.obs),
     etapa: Object.hasOwn(ETAPAS, i.etapa) ? i.etapa : "contato",
     dIndicada: data(i.dIndicada) || hoje(), dFechou: data(i.dFechou), dRecebido: data(i.dRecebido), dPago: data(i.dPago), dPerdida: data(i.dPerdida),
+    dReuniao: data(i.dReuniao), dReuniaoRealizada: data(i.dReuniaoRealizada), dRetorno: data(i.dRetorno),
+    proximo: txt(i.proximo), etapaAnterior: comercial(i.etapaAnterior) ? i.etapaAnterior : "",
+    antesDaReuniao: i.antesDaReuniao === "contato" ? "contato" : "novo",
     previsto: data(i.previsto), forma: txt(i.forma), combinado: num(i.combinado), valor: num(i.valor),
   }));
   S.seq = Math.max(0, ...S.pessoas.map(p => p.id), ...S.ind.map(i => i.id));
@@ -73,7 +78,9 @@ function carrega() {
 }
 
 let S = carrega();
+let dadosAntesDoExemplo = null;
 function salva() {
+  if (dadosAntesDoExemplo) return;
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch (e) { toast("Atenção: o navegador não salvou os dados"); }
 }
@@ -94,10 +101,13 @@ function exemplo() {
     ind: [
       { id: 4, pessoa: 1, nome: "Sítio Esperança", previsto: d(4), servico: "Livro Caixa", etapa: "pagar", dIndicada: d(40), dFechou: d(30), dRecebido: d(9), valor: 1000, combinado: 1000 },
       { id: 5, pessoa: 1, nome: "Fazenda Boa Vista", servico: "Assessoria rural", etapa: "fechou", dIndicada: d(20), dFechou: d(6), combinado: 800 },
-      { id: 6, pessoa: 2, nome: "Chácara das Flores", servico: "Imposto de Renda", etapa: "pagar", dIndicada: d(25), dFechou: d(15), dRecebido: d(1), valor: 600, combinado: 600 },
-      { id: 7, pessoa: 3, nome: "Sítio São José", servico: "Nota fiscal", etapa: "contato", dIndicada: d(22) },
+      { id: 6, pessoa: 2, nome: "Chácara das Flores", servico: "Imposto de Renda", etapa: "pagar", dIndicada: d(25), dFechou: d(15), dRecebido: d(1), previsto: hoje(), valor: 600, combinado: 600 },
+      { id: 7, pessoa: 3, nome: "Sítio São José", servico: "Nota fiscal", etapa: "contato", dIndicada: d(22), dReuniaoRealizada: d(3), dRetorno: hoje(), proximo: "Retornar sobre a proposta" },
       { id: 8, pessoa: 2, nome: "Rancho Alegre", servico: "Holding rural", etapa: "pago", dIndicada: d(70), dFechou: d(60), dRecebido: d(45), dPago: d(43), forma: "Pix", valor: 1200, combinado: 1200 },
       { id: 9, pessoa: 3, nome: "Sítio Primavera", servico: "Certificado digital", etapa: "perdida", dIndicada: d(35), dPerdida: d(28) },
+      { id: 10, pessoa: 2, nome: "Fazenda Santa Clara", servico: "Assessoria rural", etapa: "novo", dIndicada: d(1) },
+      { id: 11, pessoa: 3, nome: "Rancho Ipê", servico: "Livro Caixa", etapa: "reuniao", dIndicada: d(5), dReuniao: d(-2) },
+      { id: 12, pessoa: 1, nome: "Sítio das Palmeiras", servico: "Assessoria rural", etapa: "pagar", dIndicada: d(18), dFechou: d(9), dRecebido: d(2), previsto: d(-5), valor: 450, combinado: 500 },
     ],
   });
 }
@@ -121,58 +131,112 @@ const botaoAviso = i => linkZap(i)
 
 /* ---------- telas ---------- */
 const tag = i => atrasada(i) ? `<span class="tag t-atraso">Pagamento atrasado</span>` : `<span class="tag t-${i.etapa}">${ETAPAS[i.etapa]}</span>`;
-const PROXIMO = { contato: ["fechou", "Fechou contrato"], fechou: ["pagar", "Honorário recebido"], pagar: ["pago", "Registrar pagamento"] };
-const botaoProximo = i => PROXIMO[i.etapa] ? `<button type="button" class="btn forte" data-act="avancar" data-id="${i.id}">${PROXIMO[i.etapa][1]}</button>` : "";
+const PROXIMO = {
+  novo: ["agendar", "Marcar reunião"],
+  reuniao: ["realizar", "Registrar reunião realizada"],
+  contato: ["avancar", "Registrar contrato fechado"],
+  fechou: ["avancar", "Registrar honorário recebido"],
+  pagar: ["avancar", "Registrar recompensa paga"],
+};
+const botao = (i, acao, rotulo, estilo = "") => `<button type="button" class="btn ${estilo}" data-act="${acao}" data-id="${i.id}">${rotulo}</button>`;
+const botaoProximo = i => PROXIMO[i.etapa] ? botao(i, ...PROXIMO[i.etapa], "forte") : "";
 const abrir = i => `<button type="button" class="link" data-act="ver" data-id="${i.id}">${esc(i.nome)}</button>`;
 const nomePessoa = p => `<button type="button" class="link" data-act="pessoa" data-id="${p.id}">${esc(p.nome)}</button>`;
 
-function emAndamento(i) {
-  const n = S.ind.filter(x => x.pessoa === i.pessoa && x.id !== i.id && ["contato", "fechou"].includes(x.etapa)).length;
-  return n ? ` · tem mais ${plural(n, "indicação", "indicações")} em andamento` : "";
+function filaRecompensas() {
+  const pagar = de("pagar").sort((a, b) => (a.previsto || a.dRecebido).localeCompare(b.previsto || b.dRecebido));
+  const grupos = [
+    ["Em atraso", "t-atraso", pagar.filter(atrasada)],
+    ["Vencem hoje", "t-pagar", pagar.filter(i => i.previsto === hoje())],
+    ["Próximos vencimentos", "", pagar.filter(i => i.previsto > hoje())],
+    ["Sem data definida", "", pagar.filter(i => !i.previsto)],
+  ];
+  return `<section class="card fila-recompensas" aria-labelledby="titulo-recompensas">
+    <div class="fila-cabecalho">
+      <div><h3 id="titulo-recompensas" tabindex="-1">Recompensas pendentes</h3><p>O cliente já pagou o primeiro honorário.</p></div>
+      <div class="fila-total"><strong>${brl(soma(pagar))}</strong><span>${plural(pagar.length, "recompensa", "recompensas")}</span></div>
+    </div>
+    ${pagar.length ? grupos.filter(([, , itens]) => itens.length).map(([titulo, classe, itens]) =>
+      `<div class="fila-grupo"><h4><span class="tag ${classe}">${titulo}</span></h4>${itens.map(linhaRecompensa).join("")}</div>`
+    ).join("") : '<p class="vazio">Nenhuma recompensa pendente.</p>'}
+  </section>`;
 }
 
-function kpis() {
-  const pagar = de("pagar"), fechou = de("fechou"), mes = hoje().slice(0, 7);
-  const pagasMes = de("pago").filter(i => i.dPago.startsWith(mes));
-  const atrasos = pagar.filter(atrasada).length;
-  const card = (rotulo, valor, nota, cls = "") => `<div class="kpi ${cls}"><small>${rotulo}</small><strong>${valor}</strong><span>${nota}</span></div>`;
-  return `<div class="kpis">
-    ${card("Para pagar agora", brl(soma(pagar)), `${plural(pagar.length, "recompensa", "recompensas")}${atrasos ? ` · ${atrasos} em atraso` : ""}`, "dest")}
-    ${card("Previsto para depois", brl(soma(fechou, "combinado")), `${plural(fechou.length, "contrato aguardando", "contratos aguardando")} honorário`)}
-    ${card("Pago neste mês", brl(soma(pagasMes)), `${brl(soma(de("pago")))} desde o início`)}
-    ${card("Indicações que fecharam", `${fechadas(S.ind).length} de ${S.ind.length}`, plural(de("contato").length, "ainda em conversa", "ainda em conversa"))}
+function linhaRecompensa(i) {
+  const p = pessoa(i.pessoa);
+  return `<div class="item">
+    <div><div>Quem indicou: ${nomePessoa(p)}</div>
+      <p>Cliente indicado: ${abrir(i)} · Honorário recebido em ${dt(i.dRecebido)}${i.previsto ? ` · Prazo: ${dt(i.previsto)}` : ""}</p>
+      ${p.pix ? `<p>Pix: ${esc(p.pix)} <button type="button" class="link" data-act="pix" data-id="${p.id}">Copiar Pix</button></p>` : ""}
+    </div>
+    <div class="acoes"><span class="valor">${brl(i.valor)}</span>${botaoProximo(i)}${botaoAviso(i)}</div>
   </div>`;
 }
 
-function fila(titulo, ajuda, lista, linha, semNada) {
-  return `<section class="card"><h2>${titulo} <span class="conta">${lista.length}</span></h2><p class="sub">${ajuda}</p>
-    ${lista.length ? lista.map(linha).join("") : `<p class="vazio">${semNada}</p>`}</section>`;
+function resumoFinanceiro() {
+  const fechou = de("fechou");
+  const pagasMes = de("pago").filter(i => i.dPago.startsWith(hoje().slice(0, 7)));
+  const estimados = fechou.filter(i => i.combinado).length;
+  return `<div class="resumo-financeiro">
+    <section class="card" aria-labelledby="titulo-honorarios">
+      <h3 id="titulo-honorarios" tabindex="-1">Aguardando 1º honorário <span class="conta">${fechou.length}</span></h3>
+      ${estimados ? `<p class="sub">${brl(soma(fechou, "combinado"))} combinados${estimados < fechou.length ? ` em ${plural(estimados, "contrato", "contratos")}` : ""}</p>` : ""}
+      ${fechou.map(i => `<div class="item honorario-item"><div>${abrir(i)}<p>Fechou em ${dt(i.dFechou)}${i.combinado ? ` · ${brl(i.combinado)} combinado` : ""}</p></div>${botaoProximo(i)}</div>`).join("") || '<p class="sub">Nenhum contrato aguardando recebimento.</p>'}
+    </section>
+    <section class="card pago-mes"><h3>Recompensas pagas neste mês</h3><strong class="valor">${brl(soma(pagasMes))}</strong>
+      <p class="sub">${plural(pagasMes.length, "recompensa paga", "recompensas pagas")}</p>
+      <button type="button" class="link" data-act="historico-pago">Ver histórico de pagamentos</button>
+    </section>
+  </div>`;
+}
+
+function prazoComercial(i) {
+  if (i.etapa === "reuniao" && i.dReuniao) {
+    const data = i.dReuniao;
+    return `<p class="tarefa-data"><span class="tag ${data < hoje() ? "t-atraso" : ""}">${data < hoje() ? "Reunião a atualizar" : "Reunião"} · ${dt(data)}</span></p>`;
+  }
+  if (!i.dRetorno) return "";
+  const classe = i.dRetorno < hoje() ? "t-atraso" : i.dRetorno === hoje() ? "t-pagar" : "";
+  return `<p class="tarefa-data"><span class="tag ${classe}">Retorno · ${dt(i.dRetorno)}</span></p>`;
+}
+
+function quadroComercial() {
+  const ordem = (a, b) => (a.etapa === "reuniao" ? a.dReuniao : a.dRetorno || "9999").localeCompare(b.etapa === "reuniao" ? b.dReuniao : b.dRetorno || "9999")
+    || a.dIndicada.localeCompare(b.dIndicada);
+  return `<section class="comercial" aria-labelledby="titulo-comercial">
+    <div class="comercial-cabecalho"><h3 id="titulo-comercial" tabindex="-1">Acompanhamento comercial</h3>
+      <p class="sub">${fechadas(S.ind).length} de ${S.ind.length} indicações fecharam</p></div>
+    <div class="quadro">${Object.entries(COMERCIAL).map(([etapa, rotulo]) => {
+      const itens = de(etapa).sort(ordem);
+      return `<section class="coluna" aria-labelledby="coluna-${etapa}">
+        <h4 id="coluna-${etapa}">${rotulo} <span class="conta">${itens.length}</span></h4>
+        ${itens.map(i => `<article class="tarefa">
+          <div class="tarefa-nome">${abrir(i)}</div>
+          <p>Indicado por ${esc(pessoa(i.pessoa).nome)}</p>
+          ${prazoComercial(i)}
+          ${i.proximo ? `<p class="tarefa-proximo">${esc(i.proximo)}</p>` : ""}
+          <div class="acoes">${botaoProximo(i)}${etapa === "reuniao" ? botao(i, "agendar", "Remarcar") : botao(i, "retorno", i.dRetorno || i.proximo ? "Editar retorno" : "Definir retorno")}</div>
+        </article>`).join("") || '<p class="coluna-vazia">Nenhuma indicação nesta etapa.</p>'}
+      </section>`;
+    }).join("")}</div>
+  </section>`;
 }
 
 function telaInicio() {
-  if (!S.ind.length) return `<section class="card"><h2>Como funciona</h2>
-    <p class="sub">1. Registre quem indicou e quem foi indicado. 2. Marque quando o contrato fechar. 3. Quando o primeiro honorário cair, o painel coloca a recompensa na fila de pagamento. 4. Registre o pagamento.</p>
-    <div class="rodape" style="justify-content:flex-start"><button class="btn forte" data-act="nova">Registrar a primeira indicação</button><button class="btn" data-act="exemplo">Ver com dados de exemplo</button></div></section>`;
-  const pagar = de("pagar").sort((a, b) => (a.previsto || a.dRecebido).localeCompare(b.previsto || b.dRecebido));
-  const fechou = de("fechou").sort((a, b) => (a.dFechou || a.dIndicada).localeCompare(b.dFechou || b.dIndicada));
-  const contato = de("contato").sort((a, b) => a.dIndicada.localeCompare(b.dIndicada));
-  return kpis()
-    + fila("1. Pagar quem indicou", "O honorário já caiu. A recompensa é o valor inteiro.", pagar, i => {
-      const p = pessoa(i.pessoa), v = i.previsto, d = v ? dias(v) : 0;
-      const prazo = !v ? `a pagar` : d > 0 ? `<span class="tag t-atraso">atrasado há ${plural(d, "dia", "dias")}</span>` : d === 0 ? `<span class="tag t-pagar">pagar hoje</span>` : `pagar até ${dt(v)}`;
-      return `<div class="item"><div>${nomePessoa(p)} indicou ${abrir(i)}
-        <p>${prazo} · Pix: ${p.pix ? `${esc(p.pix)} <button type="button" class="link" data-act="pix" data-id="${p.id}">copiar</button>` : "<b>falta cadastrar</b>"} · honorário recebido em ${dt(i.dRecebido)}${emAndamento(i)}</p></div>
-        <div class="acoes"><span class="valor">${brl(i.valor)}</span>${botaoAviso(i)}${botaoProximo(i)}</div></div>`;
-    }, "Nenhum pagamento pendente.")
-    + fila("2. Aguardando o 1º honorário", "Contrato fechado. Quando o dinheiro cair, marque aqui.", fechou, i => `<div class="item"><div>${abrir(i)}
-      <p>Indicado por ${esc(pessoa(i.pessoa).nome)} · fechou em ${dt(i.dFechou)}${i.combinado ? ` · honorário combinado ${brl(i.combinado)}` : ""}</p></div>
-      <div class="acoes">${botaoProximo(i)}</div></div>`, "Nenhum contrato aguardando pagamento.")
-    + fila("3. Em conversa", "Indicados que ainda não decidiram.", contato, i => {
-      const d = dias(i.dIndicada);
-      return `<div class="item"><div>${abrir(i)}
-      <p>Indicado por ${esc(pessoa(i.pessoa).nome)} · há ${plural(d, "dia", "dias")}${d >= 15 ? ` <span class="tag t-atraso">vale retomar o contato</span>` : ""}</p></div>
-      <div class="acoes"><button type="button" class="btn" data-act="perdida" data-id="${i.id}">Não fechou</button>${botaoProximo(i)}</div></div>`;
-    }, "Nenhuma conversa em aberto.");
+  const abertura = `<div class="abertura">
+    <h2>Visão geral</h2>
+    <p class="sub"><strong>Versão local.</strong> Os registros ficam neste navegador.</p>
+  </div>`;
+  if (!S.ind.length) return abertura + `<section class="card primeiro">
+    <h3>Como funciona o Indique e Ganhe</h3>
+    <p>Quando o cliente indicado paga o primeiro honorário, quem indicou recebe o mesmo valor. Se o cliente pagar <strong>R$ 1.000</strong>, a recompensa será de <strong>R$ 1.000</strong>.</p>
+    <div class="acoes"><button class="btn forte" data-act="nova">Registrar a primeira indicação</button><button class="btn" data-act="exemplo">Ver com dados de exemplo</button></div>
+  </section>`;
+  return abertura + `<div class="atalhos" role="group" aria-label="Ir para uma seção da visão geral">
+    <button type="button" class="link" data-act="ir-secao" data-v="titulo-recompensas">Recompensas</button>
+    <button type="button" class="link" data-act="ir-secao" data-v="titulo-comercial">Acompanhamento</button>
+    <button type="button" class="link" data-act="ir-secao" data-v="titulo-honorarios">Honorários</button>
+  </div>` + filaRecompensas() + quadroComercial() + resumoFinanceiro();
 }
 
 const F = { busca: "", etapa: "", servico: "", mes: "", ordem: "recentes", buscaPessoa: "", tipo: "" };
@@ -247,6 +311,8 @@ function telaPessoas() {
 }
 
 function telaAjustes() {
+  if (S.exemplo) return `<section class="card"><h2>Cópia de segurança</h2>
+    <p class="sub">Saia da demonstração para acessar as cópias de segurança dos registros locais.</p></section>`;
   return `<section class="card"><h2>Cópia de segurança</h2><p class="sub">Os dados existem só neste navegador. Baixe uma cópia com frequência. Ela também serve para levar os dados a outro computador.</p>
       <div class="rodape" style="justify-content:flex-start">
         <button class="btn forte" data-act="backup">Baixar cópia</button>
@@ -260,19 +326,20 @@ const telaAtual = () => Object.hasOwn(TELAS, location.hash.slice(1)) ? location.
 
 function desenha() {
   const t = telaAtual();
-  $("#view").innerHTML = (S.exemplo ? `<p class="aviso">Você está vendo <b>dados de exemplo</b>. <button class="link" data-act="sair-exemplo">Apagar exemplo e começar</button></p>` : "") + TELAS[t]();
-  const n = de("pagar").length;
+  $("#view").innerHTML = (S.exemplo ? `<p class="aviso"><b>Dados de exemplo.</b> <button class="link" data-act="sair-exemplo">Sair da demonstração</button></p>` : "") + TELAS[t]();
+  const n = de("pagar").filter(i => !i.previsto || i.previsto <= hoje()).length;
   document.querySelectorAll("#nav a").forEach(a => {
     const alvo = a.hash.slice(1);
     alvo === t ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
-    if (alvo === "inicio") a.innerHTML = `O que fazer${n ? `<span class="n">${n}</span>` : ""}`;
+    if (alvo === "inicio") a.innerHTML = `Visão geral${n ? `<span class="n" aria-label="${plural(n, "recompensa", "recompensas")} sem prazo, para hoje ou em atraso">${n}</span>` : ""}`;
   });
 }
 
 /* ---------- janelas ---------- */
 const modal = $("#modal");
 function janela(titulo, corpo, aoEnviar) {
-  modal.innerHTML = `<form class="caixa" novalidate><header><h2>${titulo}</h2><button type="button" class="btn" data-act="fechar">Fechar</button></header>${corpo}<p class="erro" role="alert"></p></form>`;
+  modal.setAttribute("aria-labelledby", "titulo-modal");
+  modal.innerHTML = `<form class="caixa"><header><h2 id="titulo-modal">${titulo}</h2><button type="button" class="btn" data-act="fechar">Fechar</button></header>${corpo}<p class="erro" role="alert"></p></form>`;
   $("form", modal).onsubmit = e => {
     e.preventDefault();
     if (!aoEnviar) return;
@@ -283,6 +350,8 @@ function janela(titulo, corpo, aoEnviar) {
   if (!modal.open) modal.showModal();
 }
 const campo = (nome, rotulo, valor = "", extra = "", cls = "") => `<div class="${cls}"><label for="m-${nome}">${rotulo}</label><input id="m-${nome}" name="${nome}" value="${esc(valor)}" maxlength="120" ${extra}></div>`;
+const campoData = (nome, rotulo, valor, { min = "", max = "", obrigatorio = false } = {}) =>
+  campo(nome, rotulo, valor, `type="date"${min ? ` min="${esc(min)}"` : ""}${max ? ` max="${esc(max)}"` : ""}${obrigatorio ? " required" : ""}`);
 const escolha = (nome, rotulo, lista, atual, cls = "") => `<div class="${cls}"><label for="m-${nome}">${rotulo}</label><select id="m-${nome}" name="${nome}">${opcoes(lista.map(x => [x, x || "—"]), atual)}</select></div>`;
 const enviar = rotulo => `<div class="rodape"><button class="btn forte">${rotulo}</button></div>`;
 const fim = texto => { salva(); modal.close(); desenha(); toast(texto); };
@@ -297,7 +366,7 @@ function formIndicacao(i) {
     ${campo("nome", "Quem foi indicado *", i?.nome)}${campo("fone", "Telefone do indicado", i?.fone, `type="tel"`)}
     ${escolha("servico", "Serviço de interesse", ["", ...SERVICOS], i?.servico || "")}
     ${campo("combinado", "Honorário combinado (se já souber)", campoValor(i?.combinado), `inputmode="decimal" placeholder="1.000,00"`)}
-    ${campo("dIndicada", "Data da indicação", i?.dIndicada || hoje(), `type="date"`)}
+    ${campoData("dIndicada", "Data da indicação", i?.dIndicada || hoje(), { max: i?.dReuniaoRealizada || i?.dFechou || i?.dPerdida || hoje(), obrigatorio: true })}
     ${campo("obs", "Observação", i?.obs)}
   </div>${enviar(i ? "Salvar" : "Registrar indicação")}`;
   janela(i ? `Editar indicação` : "Nova indicação", corpo, f => {
@@ -316,59 +385,118 @@ function formIndicacao(i) {
       quem.fone = f.quemFone.trim() || quem.fone;
       quem.pix = f.pix.trim() || quem.pix;
       quem.cliente = quem.cliente || f.cliente === "on";
-      S.ind.push({ id: ++S.seq, pessoa: quem.id, etapa: "contato", dFechou: "", dRecebido: "", dPago: "", dPerdida: "", previsto: "", forma: "", valor: null, ...dados });
+      S.ind.push({ id: ++S.seq, pessoa: quem.id, etapa: "novo", dFechou: "", dRecebido: "", dPago: "", dPerdida: "",
+        dReuniao: "", dReuniaoRealizada: "", dRetorno: "", proximo: "", etapaAnterior: "", previsto: "", forma: "", valor: null, ...dados });
     }
     fim(i ? "Alterações salvas" : "Indicação registrada");
   });
 }
 
+function formReuniao(i, realizada = false) {
+  const titulo = realizada ? "Registrar reunião realizada" : i.dReuniao ? "Remarcar reunião" : "Marcar reunião";
+  const data = realizada && i.dReuniao > hoje() ? hoje() : i.dReuniao || hoje();
+  janela(titulo, `<p class="sub">${esc(i.nome)}</p><div class="campos">
+    ${campoData("data", "Data da reunião", data, { min: realizada ? i.dIndicada : hoje(), max: realizada ? hoje() : "", obrigatorio: true })}
+    ${realizada ? campoData("retorno", "Data do retorno (opcional)", i.dRetorno) : ""}
+    ${campo("proximo", "Próxima ação (opcional)", i.proximo, 'placeholder="Ex.: enviar proposta"', "inteiro")}
+    </div>${enviar(realizada ? "Registrar reunião realizada" : "Salvar data da reunião")}`, f => {
+    if (realizada) Object.assign(i, { etapa: "contato", dReuniaoRealizada: f.data, dRetorno: f.retorno });
+    else {
+      if (i.etapa !== "reuniao") i.antesDaReuniao = i.etapa;
+      Object.assign(i, { etapa: "reuniao", dReuniao: f.data });
+    }
+    i.proximo = f.proximo.trim();
+    fim(realizada ? "Reunião registrada. Indicação em negociação." : "Reunião marcada.");
+  });
+}
+
+function formRetorno(i, iniciar = false) {
+  const titulo = iniciar ? "Iniciar negociação" : "Definir próximo retorno";
+  janela(titulo, `<p class="sub">${esc(i.nome)}</p><div class="campos">
+    ${campoData("retorno", "Data do retorno (opcional)", i.dRetorno)}
+    ${campo("proximo", "Próxima ação (opcional)", i.proximo, 'placeholder="Ex.: ligar para o cliente"')}
+    </div>${enviar(iniciar ? "Iniciar negociação" : "Salvar próximo retorno")}`, f => {
+    if (iniciar) i.etapa = "contato";
+    Object.assign(i, { dRetorno: f.retorno, proximo: f.proximo.trim() });
+    fim(iniciar ? "Indicação em negociação." : "Próximo retorno atualizado.");
+  });
+}
+
 function formAvancar(i) {
-  const quem = pessoa(i.pessoa), data = rotulo => campo("data", rotulo, hoje(), `type="date" max="${hoje()}"`);
-  if (i.etapa === "contato") janela(`${esc(i.nome)} fechou contrato`, `<div class="campos">${data("Data do fechamento")}
-    ${campo("combinado", "Honorário combinado (se já souber)", campoValor(i.combinado), `inputmode="decimal"`)}</div>${enviar("Confirmar")}`, f => {
-    Object.assign(i, { etapa: "fechou", dFechou: f.data || hoje(), combinado: dinheiro(f.combinado) });
+  const quem = pessoa(i.pessoa);
+  const data = (rotulo, min) => campoData("data", rotulo, hoje(), { min, max: hoje(), obrigatorio: true });
+  if (comercial(i.etapa)) janela(`Registrar contrato fechado`, `<p class="sub">${esc(i.nome)}</p><div class="campos">${data("Data do fechamento", i.dReuniaoRealizada || i.dIndicada)}
+    ${campo("combinado", "Honorário combinado (se já souber)", campoValor(i.combinado), `inputmode="decimal"`)}</div>${enviar("Registrar contrato fechado")}`, f => {
+    Object.assign(i, { etapaAnterior: i.etapa, etapa: "fechou", dFechou: f.data, combinado: dinheiro(f.combinado) });
     fim("Agora é aguardar o primeiro honorário");
   });
-  else if (i.etapa === "fechou") janela("1º honorário recebido", `<p class="sub">O valor recebido é a recompensa de ${esc(quem.nome)}.</p><div class="campos">
-    ${campo("valor", "Valor recebido (R$) *", campoValor(i.combinado), `inputmode="decimal"`)}${data("Data em que caiu")}
-    ${campo("previsto", "Data para pagar a recompensa (opcional)", "", `type="date"`)}</div>${enviar("Colocar na fila de pagamento")}`, f => {
+  else if (i.etapa === "fechou") janela("Registrar primeiro honorário recebido", `<p class="sub">O valor recebido de <strong>${esc(i.nome)}</strong> será a recompensa de <strong>${esc(quem.nome)}</strong>.</p><div class="campos">
+    ${campo("valor", "Valor recebido (R$)", "", `inputmode="decimal" required`)}${data("Data do recebimento", i.dFechou || i.dIndicada)}
+    ${campoData("previsto", "Prazo para pagar a recompensa (opcional)", "")}</div>
+    ${i.combinado ? `<p class="sub">Honorário combinado: ${brl(i.combinado)}. Informe o valor que entrou.</p>` : ""}
+    ${enviar("Registrar recebimento")}`, f => {
     const valor = dinheiro(f.valor);
     if (!valor) return "Informe o valor recebido.";
-    Object.assign(i, { etapa: "pagar", valor, dRecebido: f.data || hoje(), previsto: f.previsto });
+    if (f.previsto && f.previsto < f.data) return "O prazo da recompensa deve ser igual ou posterior ao recebimento.";
+    Object.assign(i, { etapa: "pagar", valor, dRecebido: f.data, previsto: f.previsto });
     fim("Recompensa na fila de pagamento");
   });
-  else if (i.etapa === "pagar") janela("Registrar pagamento", `<p class="sub">Pagar <b>${brl(i.valor)}</b> a <b>${esc(quem.nome)}</b>${quem.pix ? ` · Pix: ${esc(quem.pix)}` : ""}</p><div class="campos">
-    ${escolha("forma", "Como foi pago", FORMAS, "Pix")}${data("Data do pagamento")}</div>${enviar("Confirmar pagamento")}`, f => {
-    Object.assign(i, { etapa: "pago", forma: f.forma, dPago: f.data || hoje() });
-    salva(); desenha(); verIndicacao(i); toast("Pagamento registrado. Avise quem indicou.");
+  else if (i.etapa === "pagar") janela("Registrar recompensa paga", `<dl class="dados resumo-pagamento">
+    <dt>Quem indicou</dt><dd>${esc(quem.nome)}</dd><dt>Cliente indicado</dt><dd>${esc(i.nome)}</dd>
+    <dt>Recompensa</dt><dd><strong>${brl(i.valor)}</strong></dd></dl>
+    <p class="sub">Preencha após pagar a recompensa fora do painel.</p><div class="campos">
+    ${escolha("forma", "Forma de pagamento", ["", ...FORMAS], "")}${data("Data do pagamento", i.dRecebido)}</div>${enviar("Salvar registro")}`, f => {
+    if (!f.forma) return "Escolha como a recompensa foi paga.";
+    Object.assign(i, { etapa: "pago", forma: f.forma, dPago: f.data });
+    salva(); desenha(); verIndicacao(i); toast("Pagamento da recompensa registrado.");
   });
 }
 
 function desfaz(i) {
   if (i.etapa === "pago") Object.assign(i, { etapa: "pagar", dPago: "", forma: "" });
   else if (i.etapa === "pagar") Object.assign(i, { etapa: "fechou", dRecebido: "", previsto: "", valor: null });
-  else if (i.etapa === "fechou") Object.assign(i, { etapa: "contato", dFechou: "" });
-  else if (i.etapa === "perdida") Object.assign(i, { etapa: "contato", dPerdida: "" });
+  else if (i.etapa === "fechou") Object.assign(i, { etapa: i.etapaAnterior || "contato", dFechou: "" });
+  else if (i.etapa === "perdida") Object.assign(i, { etapa: i.etapaAnterior || "contato", dPerdida: "" });
+}
+
+function formPrazo(i) {
+  janela("Prazo da recompensa", `<p class="sub">${esc(i.nome)}</p>
+    ${campoData("previsto", "Prazo para pagar a recompensa (opcional)", i.previsto, { min: i.dRecebido })}
+    ${enviar("Salvar prazo")}`, f => {
+    i.previsto = f.previsto;
+    fim("Prazo da recompensa atualizado.");
+  });
 }
 
 function verIndicacao(i) {
   const p = pessoa(i.pessoa);
   const passo = (rotulo, data, ok) => `<li class="${ok ? "ok" : ""}">${rotulo}<span>${data ? dt(data) : ""}</span></li>`;
   const linha = (r, v) => v ? `<dt>${r}</dt><dd>${v}</dd>` : "";
-  const passos = i.etapa === "perdida"
-    ? passo("Indicado", i.dIndicada, true) + passo("Não fechou", i.dPerdida, true)
-    : passo("Indicado", i.dIndicada, true) + passo("Fechou contrato", i.dFechou, i.etapa !== "contato")
-      + passo("Pagou o 1º honorário", i.dRecebido, ["pagar", "pago"].includes(i.etapa)) + passo("Recompensa paga", i.dPago, i.etapa === "pago");
+  const passos = passo("Indicação registrada", i.dIndicada, true)
+    + (i.dReuniaoRealizada ? passo("Reunião realizada", i.dReuniaoRealizada, true) : "")
+    + (i.etapa === "reuniao" && i.dReuniao ? passo("Reunião marcada", i.dReuniao, false) : "")
+    + (i.etapa === "perdida" ? passo("Não fechou", i.dPerdida, true)
+      : passo("Contrato fechado", i.dFechou, !comercial(i.etapa))
+        + passo("1º honorário recebido", i.dRecebido, ["pagar", "pago"].includes(i.etapa)) + passo("Recompensa paga", i.dPago, i.etapa === "pago"));
   janela(esc(i.nome), `<p>${tag(i)}</p><ol class="passos">${passos}</ol><dl class="dados">
     ${linha("Quem indicou", nomePessoa(p))}${linha("Telefone do indicado", esc(i.fone))}${linha("Serviço", esc(i.servico))}
     ${linha("Honorário combinado", i.combinado && brl(i.combinado))}${linha("Recompensa", i.valor && brl(i.valor))}
+    ${linha("Próximo retorno", comercial(i.etapa) && i.dRetorno && dt(i.dRetorno))}${linha("Próxima ação", comercial(i.etapa) && esc(i.proximo))}
     ${linha("Pagar até", i.etapa === "pagar" && i.previsto && dt(i.previsto))}${linha("Forma de pagamento", esc(i.forma))}${linha("Observação", esc(i.obs))}</dl>
     <div class="rodape">
       <button type="button" class="btn perigo esq" data-act="excluir" data-id="${i.id}">Excluir</button>
-      ${i.etapa !== "contato" ? `<button type="button" class="btn" data-act="desfazer" data-id="${i.id}">Voltar uma etapa</button>` : `<button type="button" class="btn" data-act="perdida" data-id="${i.id}">Não fechou</button>`}
       <button type="button" class="btn" data-act="editar" data-id="${i.id}">Editar</button>
       ${i.etapa !== "perdida" ? botaoAviso(i) : ""}${botaoProximo(i)}
-    </div>`);
+    </div>
+    <details class="outras-acoes"><summary>Outras ações</summary><div class="acoes">
+      ${comercial(i.etapa) ? botao(i, "perdida", "Marcar como não fechou") : botao(i, "desfazer", "Reabrir etapa anterior")}
+      ${comercial(i.etapa) && i.etapa !== "contato" ? botao(i, "avancar", "Registrar contrato fechado") : ""}
+      ${i.etapa === "novo" ? botao(i, "negociar", "Iniciar negociação") : ""}
+      ${i.etapa === "contato" ? botao(i, "agendar", "Marcar reunião") : ""}
+      ${i.etapa === "reuniao" ? botao(i, "agendar", "Remarcar reunião") + botao(i, "cancelar-reuniao", "Cancelar reunião") : ""}
+      ${comercial(i.etapa) ? botao(i, "retorno", "Editar próximo retorno") : ""}
+      ${i.etapa === "pagar" ? botao(i, "prazo", "Editar prazo da recompensa") : ""}
+    </div></details>`);
 }
 
 function verPessoa(p) {
@@ -396,8 +524,8 @@ function baixa(nome, conteudo, tipo) {
 }
 function planilha() {
   const celula = v => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-  const linhas = [["Indicado", "Quem indicou", "Pix", "Serviço", "Situação", "Indicado em", "Fechou em", "Honorário recebido em", "Valor", "Recompensa paga em", "Forma", "Observação"],
-    ...filtradas().map(i => [i.nome, pessoa(i.pessoa).nome, pessoa(i.pessoa).pix, i.servico, ETAPAS[i.etapa], dt(i.dIndicada), dt(i.dFechou), dt(i.dRecebido), campoValor(i.valor), dt(i.dPago), i.forma, i.obs])];
+  const linhas = [["Indicado", "Quem indicou", "Pix", "Serviço", "Situação", "Indicado em", "Fechou em", "Honorário recebido em", "Valor", "Recompensa paga em", "Forma", "Observação", "Reunião marcada", "Reunião realizada", "Próximo retorno", "Próxima ação", "Prazo da recompensa"],
+    ...filtradas().map(i => [i.nome, pessoa(i.pessoa).nome, pessoa(i.pessoa).pix, i.servico, ETAPAS[i.etapa], dt(i.dIndicada), dt(i.dFechou), dt(i.dRecebido), campoValor(i.valor), dt(i.dPago), i.forma, i.obs, dt(i.dReuniao), dt(i.dReuniaoRealizada), dt(i.dRetorno), i.proximo, dt(i.previsto)])];
   baixa(`indicacoes-${hoje()}.csv`, "﻿" + linhas.map(l => l.map(celula).join(";")).join("\r\n"), "text/csv;charset=utf-8");
 }
 let relogio;
@@ -421,18 +549,48 @@ const ACOES = {
   editar: id => formIndicacao(indicacao(id)),
   pessoa: id => verPessoa(pessoa(id)),
   avancar: id => formAvancar(indicacao(id)),
-  desfazer: id => { const i = indicacao(id); desfaz(i); salva(); desenha(); verIndicacao(i); },
-  perdida: id => { const i = indicacao(id); if (!confirm(`Marcar ${i.nome} como "não fechou"?`)) return; Object.assign(i, { etapa: "perdida", dPerdida: hoje() }); fim("Indicação arquivada"); },
+  agendar: id => formReuniao(indicacao(id)),
+  realizar: id => formReuniao(indicacao(id), true),
+  negociar: id => formRetorno(indicacao(id), true),
+  retorno: id => formRetorno(indicacao(id)),
+  prazo: id => formPrazo(indicacao(id)),
+  "cancelar-reuniao": id => {
+    const i = indicacao(id);
+    if (!confirm(`Cancelar a reunião de ${i.nome}?`)) return;
+    Object.assign(i, { etapa: i.antesDaReuniao || "novo", dReuniao: "" });
+    fim("Reunião cancelada.");
+  },
+  desfazer: id => {
+    const i = indicacao(id);
+    if (i.etapa === "pago" && !confirm("Remover o registro de pagamento? A recompensa voltará à fila.")) return;
+    if (i.etapa === "pagar" && !confirm("Remover o registro do honorário recebido? A recompensa sairá da fila.")) return;
+    desfaz(i); salva(); desenha(); verIndicacao(i);
+  },
+  perdida: id => { const i = indicacao(id); if (!confirm(`Marcar ${i.nome} como "não fechou"?`)) return; Object.assign(i, { etapaAnterior: i.etapa, etapa: "perdida", dPerdida: hoje() }); fim("Indicação arquivada"); },
   excluir: id => { if (!confirm("Excluir esta indicação? Não dá para desfazer.")) return; S.ind = S.ind.filter(i => i.id !== id); fim("Indicação excluída"); },
   copiar: id => copia(mensagem(indicacao(id)), "Mensagem copiada"),
   pix: id => copia(pessoa(id).pix, "Chave Pix copiada"),
   fechar: () => modal.close(),
   etapa: (_, el) => { F.etapa = el.dataset.v; desenha(); },
+  "ir-secao": (_, el) => {
+    const titulo = document.getElementById(el.dataset.v);
+    titulo.focus({ preventScroll: true });
+    titulo.scrollIntoView();
+  },
+  "historico-pago": () => { Object.assign(F, { busca: "", etapa: "pago", servico: "", mes: "" }); location.hash = "indicacoes"; },
   limpar: () => { Object.assign(F, { busca: "", etapa: "", servico: "", mes: "" }); desenha(); },
   csv: planilha,
   backup: () => baixa(`copia-indique-ganhe-${hoje()}.json`, JSON.stringify(S, null, 1), "application/json"),
-  exemplo: () => { if (S.ind.length || S.pessoas.length) return; S = exemplo(); salva(); desenha(); },
-  "sair-exemplo": () => { if (!confirm("Apagar os dados de exemplo e o que foi registrado junto com eles?")) return; S = vazio(); salva(); desenha(); },
+  exemplo: () => { if (S.ind.length || S.exemplo) return; dadosAntesDoExemplo = S; S = exemplo(); desenha(); },
+  "sair-exemplo": () => {
+    if (dadosAntesDoExemplo) {
+      S = dadosAntesDoExemplo; dadosAntesDoExemplo = null;
+    } else {
+      if (!confirm("Apagar a demonstração salva neste navegador e os registros feitos junto dela?")) return;
+      S = vazio(); salva();
+    }
+    desenha();
+  },
   apagar: () => { if (!confirm("Apagar todos os dados deste navegador? Baixe uma cópia antes.")) return; S = vazio(); salva(); desenha(); toast("Dados apagados"); },
 };
 document.addEventListener("click", e => {
@@ -456,5 +614,9 @@ document.addEventListener("change", e => {
   }
 });
 window.addEventListener("hashchange", () => { modal.close(); desenha(); window.scrollTo(0, 0); });
-window.addEventListener("storage", e => { if (e.key === KEY) { S = carrega(); desenha(); } });
+window.addEventListener("storage", e => {
+  if (e.key !== KEY) return;
+  if (dadosAntesDoExemplo) dadosAntesDoExemplo = carrega();
+  else { S = carrega(); modal.close(); desenha(); }
+});
 desenha();
