@@ -174,7 +174,6 @@ def documento(titulo_pagina, descricao, corpo, root="", home=False, atual="", cl
 {rodape(root, home)}
 <a class="wa-float" hidden data-wa href="{link("#contato", root, home)}" aria-label="Falar pelo WhatsApp">{WA}</a>
 <script src="{root}assets/vendor/gsap.min.js"></script>
-<script src="{root}assets/vendor/lenis.min.js"></script>
 <script src="{root}assets/js/site.js"></script>
 <script src="{root}assets/js/motion.js"></script>
 <script>document.getElementById("ano").textContent = new Date().getFullYear();</script>

@@ -11,14 +11,6 @@
   const motion = !reduced && Boolean(window.gsap);
   const clamp = (v) => Math.min(1, Math.max(0, v));
 
-  /* ---------- rolagem suave ---------- */
-  let lenis = null;
-  if (!reduced && window.Lenis) {
-    lenis = new window.Lenis({ lerp: 0.1 });
-    const raf = (time) => { lenis.raf(time); requestAnimationFrame(raf); };
-    requestAnimationFrame(raf);
-  }
-
   /* ---------- cortina: cada seção fica presa enquanto a próxima sobe por cima ---------- */
   const curtainOn = () => !reduced && wide.matches;
 
@@ -39,11 +31,13 @@
     panels.forEach((panel) => {
       panel.style.top = on ? `${Math.min(0, vh - panel.offsetHeight)}px` : "";
       if (!on) {
+        panel.style.opacity = "";
         panel.style.removeProperty("--shade");
         panel.firstElementChild.style.transform = "";
       }
     });
     footer.classList.toggle("reveal", on && footer.offsetHeight < vh);
+    if (!on) footer.style.opacity = "";
   };
 
   /* ---------- quadro a quadro ---------- */
@@ -52,43 +46,55 @@
   let lastY = window.scrollY;
   let queued = false;
 
+  // só escreve no DOM quando o valor muda
+  const set = (style, prop, value) => { if (style.getPropertyValue(prop) !== value) style.setProperty(prop, value); };
+  let onScroll = () => {};
+
   const update = () => {
     queued = false;
     const vh = window.innerHeight;
     const y = window.scrollY;
 
-    // cabeçalho some ao descer e volta ao subir
-    header.classList.toggle("solid", y > Math.min(vh, panels[0].offsetHeight) * 0.6);
+    // primeiro todas as leituras, depois as escritas: intercalar força o navegador a recalcular a página várias vezes
+    const rects = panels.map((panel) => panel.getBoundingClientRect());
+    const boxes = motion ? parallax.map((img) => img.parentElement.getBoundingClientRect()) : [];
     const menuOpen = document.querySelector(".main-nav.open");
+
+    // cabeçalho some ao descer e volta ao subir
+    header.classList.toggle("solid", y > Math.min(vh, rects[0].height) * 0.6);
     if (y < vh * 0.5 || y < lastY - 4 || menuOpen) header.classList.remove("away");
     else if (y > lastY + 4) header.classList.add("away");
     lastY = y;
 
     if (curtainOn()) {
       panels.forEach((panel, i) => {
-        const next = panels[i + 1];
+        const next = rects[i + 1];
         if (!next) return;
         // aberturas mais baixas que a tela começam sem sombra
-        const p = clamp(1 - next.getBoundingClientRect().top / Math.min(vh, panel.offsetHeight));
-        panel.style.setProperty("--shade", (p * 0.55).toFixed(3));
+        const p = clamp(1 - next.top / Math.min(vh, rects[i].height));
+        // seção totalmente coberta deixa de ser desenhada (opacity mantém o foco por teclado)
+        const covered = next.top <= 0;
+        set(panel.style, "opacity", covered ? "0" : "");
+        if (covered) return;
+        set(panel.style, "--shade", (p * 0.55).toFixed(2));
         // a seção coberta sobe a cerca de 7,5% da velocidade da rolagem
-        panel.firstElementChild.style.transform = p > 0 ? `translate3d(0, ${(-p * vh * 0.075).toFixed(1)}px, 0)` : "";
+        set(panel.firstElementChild.style, "transform", p > 0 ? `translate3d(0px, ${(-p * vh * 0.075).toFixed(1)}px, 0px)` : "");
       });
+      // o rodapé fica por baixo de tudo: só é desenhado quando começa a aparecer
+      if (footer.classList.contains("reveal")) set(footer.style, "opacity", rects[rects.length - 1].bottom >= vh ? "0" : "");
     }
 
-    if (motion) {
-      parallax.forEach((img) => {
-        const box = img.parentElement.getBoundingClientRect();
-        if (box.bottom < 0 || box.top > vh) return;
-        const p = (box.top + box.height / 2 - vh / 2) / (vh + box.height);
-        img.style.transform = `translate3d(0, ${(p * box.height * -0.07).toFixed(1)}px, 0)`;
-      });
-    }
+    boxes.forEach((box, i) => {
+      if (box.bottom < 0 || box.top > vh) return;
+      const p = (box.top + box.height / 2 - vh / 2) / (vh + box.height);
+      set(parallax[i].style, "transform", `translate3d(0px, ${(p * box.height * -0.07).toFixed(1)}px, 0px)`);
+    });
 
     let current = panels[0];
-    panels.forEach((panel) => { if (panel.getBoundingClientRect().top < vh * 0.45) current = panel; });
+    panels.forEach((panel, i) => { if (rects[i].top < vh * 0.45) current = panel; });
     const id = { equipe: "sobre", "livro-caixa": "servicos" }[current.id] || current.id;
     navLinks.forEach((link) => link.classList.toggle("ativo", link.hash === `#${id}`));
+    onScroll();
   };
   const queue = () => {
     if (queued) return;
@@ -111,8 +117,7 @@
     const inside = target === panel ? 0 : target.getBoundingClientRect().top - panel.getBoundingClientRect().top - 90;
     // não passa do ponto em que a próxima seção começaria a cobrir esta
     const y = panelTop(panel) + (curtainOn() ? Math.min(inside, Math.max(0, panel.offsetHeight - window.innerHeight)) : inside);
-    if (lenis) lenis.scrollTo(y, { immediate: instant, duration: 1.4, force: true });
-    else window.scrollTo({ top: y, behavior: instant || reduced ? "auto" : "smooth" });
+    window.scrollTo({ top: y, behavior: instant || reduced ? "instant" : "smooth" });
     return true;
   };
 
@@ -157,13 +162,30 @@
     const thumb = hero.querySelector(".track i");
     const DURATION = 7000;
     let index = 0;
-    let elapsed = 0;
     let stopped = reduced;
-    let paused = false;
+    let hovering = false;
+    let progress = null;
+
+    // A barra de progresso é uma animação do próprio navegador: não custa JavaScript a cada quadro.
+    const sync = () => {
+      if (!progress) return;
+      const run = !stopped && !hovering && window.scrollY < window.innerHeight * 0.5 && !hero.contains(document.activeElement);
+      if (run && progress.playState !== "running") progress.play();
+      else if (!run && progress.playState === "running") progress.pause();
+    };
+    const start = () => {
+      progress?.cancel();
+      progress = null;
+      const bar = hero.querySelector(".slide-card.on .meter i");
+      if (stopped || !bar?.animate) return;
+      progress = bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: DURATION, fill: "forwards" });
+      progress.onfinish = () => show(index + 1);
+      progress.pause();
+      sync();
+    };
 
     const show = (i) => {
       index = (i + chips.length) % chips.length;
-      elapsed = 0;
       chips.forEach((chip, n) => chip.setAttribute("aria-pressed", String(n === index)));
       slides.forEach((el) => el.classList.toggle("on", Number(el.dataset.slide) === index));
       counter.textContent = String(index + 1).padStart(2, "0");
@@ -171,29 +193,19 @@
       const chip = chips[index];
       const strip = chip.parentElement;
       if (strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: chip.offsetLeft - 20, behavior: reduced ? "auto" : "smooth" });
+      start();
     };
     // Depois que a pessoa escolhe, a troca automática para.
-    const choose = (i) => { stopped = true; hero.style.setProperty("--progress", 1); show(i); };
+    const choose = (i) => { stopped = true; hero.classList.add("manual"); show(i); };
 
     chips.forEach((chip, i) => chip.addEventListener("click", () => choose(i)));
     hero.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => choose(index + Number(b.dataset.step))));
-    hero.addEventListener("pointerover", (e) => { paused = Boolean(e.target.closest("a, button, .slide-text")); });
-    hero.addEventListener("pointerleave", () => { paused = false; });
-
-    if (!reduced) {
-      let before = performance.now();
-      const tick = (now) => {
-        const delta = Math.min(100, now - before);
-        before = now;
-        if (!stopped && !paused && window.scrollY < window.innerHeight * 0.5 && !hero.contains(document.activeElement)) {
-          elapsed += delta;
-          hero.style.setProperty("--progress", clamp(elapsed / DURATION).toFixed(3));
-          if (elapsed >= DURATION) show(index + 1);
-        }
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }
+    hero.addEventListener("pointerover", (e) => { hovering = Boolean(e.target.closest("a, button, .slide-text")); sync(); });
+    hero.addEventListener("pointerleave", () => { hovering = false; sync(); });
+    hero.addEventListener("focusin", sync);
+    hero.addEventListener("focusout", () => setTimeout(sync));
+    onScroll = sync;
+    start();
   };
   const hero = document.querySelector(".hero");
   if (hero) carousel(hero);
