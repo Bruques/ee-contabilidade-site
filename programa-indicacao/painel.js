@@ -135,7 +135,7 @@ const PROXIMO = {
   novo: ["agendar", "Marcar reunião"],
   reuniao: ["realizar", "Registrar reunião realizada"],
   contato: ["avancar", "Registrar contrato fechado"],
-  fechou: ["avancar", "Registrar honorário recebido"],
+  fechou: ["avancar", "Registrar 1º honorário recebido"],
   pagar: ["avancar", "Registrar recompensa paga"],
 };
 const botao = (i, acao, rotulo, estilo = "") => `<button type="button" class="btn ${estilo}" data-act="${acao}" data-id="${i.id}">${rotulo}</button>`;
@@ -144,82 +144,59 @@ const abrir = i => `<button type="button" class="link" data-act="ver" data-id="$
 const nomePessoa = p => `<button type="button" class="link" data-act="pessoa" data-id="${p.id}">${esc(p.nome)}</button>`;
 
 function filaRecompensas() {
-  const pagar = de("pagar").sort((a, b) => (a.previsto || a.dRecebido).localeCompare(b.previsto || b.dRecebido));
-  const grupos = [
-    ["Em atraso", "t-atraso", pagar.filter(atrasada)],
-    ["Vencem hoje", "t-pagar", pagar.filter(i => i.previsto === hoje())],
-    ["Próximos vencimentos", "", pagar.filter(i => i.previsto > hoje())],
-    ["Sem data definida", "", pagar.filter(i => !i.previsto)],
-  ];
+  const prioridade = i => i.previsto && i.previsto < hoje() ? 0 : i.previsto && i.previsto > hoje() ? 2 : 1;
+  const pagar = de("pagar").sort((a, b) => prioridade(a) - prioridade(b)
+    || (a.previsto || a.dRecebido).localeCompare(b.previsto || b.dRecebido));
   return `<section class="card fila-recompensas" aria-labelledby="titulo-recompensas">
     <div class="fila-cabecalho">
-      <div><h3 id="titulo-recompensas" tabindex="-1">Recompensas pendentes</h3><p>O cliente já pagou o primeiro honorário.</p></div>
-      <div class="fila-total"><strong>${brl(soma(pagar))}</strong><span>${plural(pagar.length, "recompensa", "recompensas")}</span></div>
+      <div><h3 id="titulo-recompensas" tabindex="-1">Quem você precisa pagar</h3><p>Recompensas por indicações cujo primeiro honorário já foi recebido.</p></div>
+      <div class="fila-total"><strong>${brl(soma(pagar))}</strong><span>${plural(pagar.length, "recompensa pendente", "recompensas pendentes")}</span></div>
     </div>
-    ${pagar.length ? grupos.filter(([, , itens]) => itens.length).map(([titulo, classe, itens]) =>
-      `<div class="fila-grupo"><h4><span class="tag ${classe}">${titulo}</span></h4>${itens.map(linhaRecompensa).join("")}</div>`
-    ).join("") : '<p class="vazio">Nenhuma recompensa pendente.</p>'}
+    <div class="fila-corpo">${pagar.map(linhaRecompensa).join("") || '<p class="vazio">Nenhuma recompensa a pagar.</p>'}</div>
   </section>`;
 }
 
 function linhaRecompensa(i) {
   const p = pessoa(i.pessoa);
-  return `<div class="item">
-    <div><div>Quem indicou: ${nomePessoa(p)}</div>
-      <p>Cliente indicado: ${abrir(i)} · Honorário recebido em ${dt(i.dRecebido)}${i.previsto ? ` · Prazo: ${dt(i.previsto)}` : ""}</p>
+  const prazo = i.previsto && (
+    i.previsto < hoje() ? `<span class="tag t-atraso">Em atraso</span> Prazo: ${dt(i.previsto)}`
+      : i.previsto === hoje() ? '<span class="tag t-pagar">Vence hoje</span>'
+      : `Pagar até ${dt(i.previsto)}`
+  );
+  return `<div class="item recompensa-item" id="recompensa-${i.id}" tabindex="-1">
+    <div><div>${nomePessoa(p)}</div>
+      <p>Indicou ${abrir(i)}${prazo ? ` <span class="prazo-recompensa">${prazo}</span>` : ""}</p>
       ${p.pix ? `<p>Pix: ${esc(p.pix)} <button type="button" class="link" data-act="pix" data-id="${p.id}">Copiar Pix</button></p>` : ""}
     </div>
-    <div class="acoes"><span class="valor">${brl(i.valor)}</span>${botaoProximo(i)}${botaoAviso(i)}</div>
+    <div class="acoes"><strong class="valor">${brl(i.valor)}</strong>${botaoProximo(i)}</div>
   </div>`;
 }
 
-function resumoFinanceiro() {
-  const fechou = de("fechou");
-  const pagasMes = de("pago").filter(i => i.dPago.startsWith(hoje().slice(0, 7)));
-  const estimados = fechou.filter(i => i.combinado).length;
-  return `<div class="resumo-financeiro">
-    <section class="card" aria-labelledby="titulo-honorarios">
-      <h3 id="titulo-honorarios" tabindex="-1">Aguardando 1º honorário <span class="conta">${fechou.length}</span></h3>
-      ${estimados ? `<p class="sub">${brl(soma(fechou, "combinado"))} combinados${estimados < fechou.length ? ` em ${plural(estimados, "contrato", "contratos")}` : ""}</p>` : ""}
-      ${fechou.map(i => `<div class="item honorario-item"><div>${abrir(i)}<p>Fechou em ${dt(i.dFechou)}${i.combinado ? ` · ${brl(i.combinado)} combinado` : ""}</p></div>${botaoProximo(i)}</div>`).join("") || '<p class="sub">Nenhum contrato aguardando recebimento.</p>'}
-    </section>
-    <section class="card pago-mes"><h3>Recompensas pagas neste mês</h3><strong class="valor">${brl(soma(pagasMes))}</strong>
-      <p class="sub">${plural(pagasMes.length, "recompensa paga", "recompensas pagas")}</p>
-      <button type="button" class="link" data-act="historico-pago">Ver histórico de pagamentos</button>
-    </section>
-  </div>`;
-}
-
-function prazoComercial(i) {
-  if (i.etapa === "reuniao" && i.dReuniao) {
-    const data = i.dReuniao;
-    return `<p class="tarefa-data"><span class="tag ${data < hoje() ? "t-atraso" : ""}">${data < hoje() ? "Reunião a atualizar" : "Reunião"} · ${dt(data)}</span></p>`;
-  }
-  if (!i.dRetorno) return "";
-  const classe = i.dRetorno < hoje() ? "t-atraso" : i.dRetorno === hoje() ? "t-pagar" : "";
-  return `<p class="tarefa-data"><span class="tag ${classe}">Retorno · ${dt(i.dRetorno)}</span></p>`;
-}
-
-function quadroComercial() {
-  const ordem = (a, b) => (a.etapa === "reuniao" ? a.dReuniao : a.dRetorno || "9999").localeCompare(b.etapa === "reuniao" ? b.dReuniao : b.dRetorno || "9999")
-    || a.dIndicada.localeCompare(b.dIndicada);
-  return `<section class="comercial" aria-labelledby="titulo-comercial">
-    <div class="comercial-cabecalho"><h3 id="titulo-comercial" tabindex="-1">Acompanhamento comercial</h3>
-      <p class="sub">${fechadas(S.ind).length} de ${S.ind.length} indicações fecharam</p></div>
-    <div class="quadro">${Object.entries(COMERCIAL).map(([etapa, rotulo]) => {
-      const itens = de(etapa).sort(ordem);
-      return `<section class="coluna" aria-labelledby="coluna-${etapa}">
-        <h4 id="coluna-${etapa}">${rotulo} <span class="conta">${itens.length}</span></h4>
-        ${itens.map(i => `<article class="tarefa">
-          <div class="tarefa-nome">${abrir(i)}</div>
-          <p>Indicado por ${esc(pessoa(i.pessoa).nome)}</p>
-          ${prazoComercial(i)}
-          ${i.proximo ? `<p class="tarefa-proximo">${esc(i.proximo)}</p>` : ""}
-          <div class="acoes">${botaoProximo(i)}${etapa === "reuniao" ? botao(i, "agendar", "Remarcar") : botao(i, "retorno", i.dRetorno || i.proximo ? "Editar retorno" : "Definir retorno")}</div>
-        </article>`).join("") || '<p class="coluna-vazia">Nenhuma indicação nesta etapa.</p>'}
-      </section>`;
-    }).join("")}</div>
+function filaHonorarios() {
+  const fechou = de("fechou").sort((a, b) => (a.dFechou || a.dIndicada).localeCompare(b.dFechou || b.dIndicada));
+  return `<section class="card lista-painel" aria-labelledby="titulo-honorarios">
+    <h3 id="titulo-honorarios">Clientes que ainda não pagaram o primeiro honorário <span class="conta">${fechou.length}</span></h3>
+    ${fechou.map(i => `<div class="item"><div>${abrir(i)}<p>Indicado por ${nomePessoa(pessoa(i.pessoa))}${i.combinado ? ` · ${brl(i.combinado)} combinado` : ""}</p></div>
+      <div class="acoes">${botaoProximo(i)}</div></div>`).join("") || '<p class="sub">Nenhum primeiro honorário a receber.</p>'}
   </section>`;
+}
+
+function listaComercial() {
+  const abertas = S.ind.filter(i => comercial(i.etapa)).sort((a, b) => b.dIndicada.localeCompare(a.dIndicada) || b.id - a.id);
+  return `<section class="card lista-painel" aria-labelledby="titulo-comercial">
+    <h3 id="titulo-comercial">Indicações em andamento <span class="conta">${abertas.length}</span></h3>
+    ${abertas.map(i => `<div class="item"><div><div>${abrir(i)} ${tag(i)}</div>
+      <p>Indicado por ${nomePessoa(pessoa(i.pessoa))}${i.dRetorno ? ` · Retorno em ${dt(i.dRetorno)}` : ""}${i.etapa === "reuniao" && i.dReuniao ? ` · Reunião em ${dt(i.dReuniao)}` : ""}</p>
+      ${i.proximo ? `<p>${esc(i.proximo)}</p>` : ""}
+    </div><div class="acoes">${botao(i, "avancar", "Registrar contrato fechado")}</div></div>`).join("") || '<p class="sub">Nenhuma indicação em contato ou negociação.</p>'}
+    <a class="link" href="#indicacoes">Ver todas as indicações</a>
+  </section>`;
+}
+
+function resumoPagas() {
+  const pagasMes = de("pago").filter(i => i.dPago.startsWith(hoje().slice(0, 7)));
+  return `<p class="historico-pagamentos"><span>Recompensas pagas neste mês: <strong>${brl(soma(pagasMes))}</strong></span>
+    <button type="button" class="link" data-act="historico-pago">Ver pagamentos</button></p>`;
 }
 
 function telaInicio() {
@@ -232,11 +209,7 @@ function telaInicio() {
     <p>Quando o cliente indicado paga o primeiro honorário, quem indicou recebe o mesmo valor. Se o cliente pagar <strong>R$ 1.000</strong>, a recompensa será de <strong>R$ 1.000</strong>.</p>
     <div class="acoes"><button class="btn forte" data-act="nova">Registrar a primeira indicação</button><button class="btn" data-act="exemplo">Ver com dados de exemplo</button></div>
   </section>`;
-  return abertura + `<div class="atalhos" role="group" aria-label="Ir para uma seção da visão geral">
-    <button type="button" class="link" data-act="ir-secao" data-v="titulo-recompensas">Recompensas</button>
-    <button type="button" class="link" data-act="ir-secao" data-v="titulo-comercial">Acompanhamento</button>
-    <button type="button" class="link" data-act="ir-secao" data-v="titulo-honorarios">Honorários</button>
-  </div>` + filaRecompensas() + quadroComercial() + resumoFinanceiro();
+  return abertura + filaRecompensas() + filaHonorarios() + listaComercial() + resumoPagas();
 }
 
 const F = { busca: "", etapa: "", servico: "", mes: "", ordem: "recentes", buscaPessoa: "", tipo: "" };
@@ -439,7 +412,8 @@ function formAvancar(i) {
     if (!valor) return "Informe o valor recebido.";
     if (f.previsto && f.previsto < f.data) return "O prazo da recompensa deve ser igual ou posterior ao recebimento.";
     Object.assign(i, { etapa: "pagar", valor, dRecebido: f.data, previsto: f.previsto });
-    fim("Recompensa na fila de pagamento");
+    fim(`Recompensa de ${brl(valor)} a pagar a ${quem.nome}.`);
+    if (telaAtual() === "inicio") $(`#recompensa-${i.id}`).focus();
   });
   else if (i.etapa === "pagar") janela("Registrar recompensa paga", `<dl class="dados resumo-pagamento">
     <dt>Quem indicou</dt><dd>${esc(quem.nome)}</dd><dt>Cliente indicado</dt><dd>${esc(i.nome)}</dd>
@@ -448,7 +422,8 @@ function formAvancar(i) {
     ${escolha("forma", "Forma de pagamento", ["", ...FORMAS], "")}${data("Data do pagamento", i.dRecebido)}</div>${enviar("Salvar registro")}`, f => {
     if (!f.forma) return "Escolha como a recompensa foi paga.";
     Object.assign(i, { etapa: "pago", forma: f.forma, dPago: f.data });
-    salva(); desenha(); verIndicacao(i); toast("Pagamento da recompensa registrado.");
+    fim("Pagamento da recompensa registrado.");
+    if (telaAtual() === "inicio") $("#titulo-recompensas").focus();
   });
 }
 
@@ -572,11 +547,6 @@ const ACOES = {
   pix: id => copia(pessoa(id).pix, "Chave Pix copiada"),
   fechar: () => modal.close(),
   etapa: (_, el) => { F.etapa = el.dataset.v; desenha(); },
-  "ir-secao": (_, el) => {
-    const titulo = document.getElementById(el.dataset.v);
-    titulo.focus({ preventScroll: true });
-    titulo.scrollIntoView();
-  },
   "historico-pago": () => { Object.assign(F, { busca: "", etapa: "pago", servico: "", mes: "" }); location.hash = "indicacoes"; },
   limpar: () => { Object.assign(F, { busca: "", etapa: "", servico: "", mes: "" }); desenha(); },
   csv: planilha,
