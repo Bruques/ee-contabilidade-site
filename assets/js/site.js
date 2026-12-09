@@ -2,12 +2,12 @@
    Preencha CONFIG quando os dados reais forem fornecidos. Nada aqui é inventado. */
 
 const CONFIG = {
-  whatsapp: "",   // TODO: número com DDI+DDD, só dígitos. Ex.: "5535999999999"
+  whatsapp: "5535999381046",   // DDI+DDD+número, só dígitos
   whatsappDemo: "12025550147", // Número reservado para ficção. Usado só no atendimento guiado.
-  telefone: "",   // TODO: telefone para exibição
-  email: "",      // TODO: e-mail
-  instagram: "",  // TODO: URL completa do Instagram
-  formEndpoint: "", // TODO: endpoint de envio do formulário (ex.: Formspree/backend)
+  telefone: "+55 35 99938-1046",   // mesmo número do WhatsApp
+  email: "eliete@eecontabilidade.com.br",
+  instagram: "https://www.instagram.com/eecontabilidade/",
+  formEndpoint: "", // vazio de propósito: formulário escondido, contato direto pelo WhatsApp (decisão de 09/12/2026)
   mensagemWhatsapp: "Olá! Vim pelo site da E&E Contabilidade e gostaria de falar com uma especialista.",
 };
 
