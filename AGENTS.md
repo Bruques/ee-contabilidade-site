@@ -41,8 +41,8 @@ Faça commit do gerador **e** do HTML gerado.
 
 ## Programa de indicação (`programa-indicacao/`)
 Painel "Indique e Ganhe", escrito à mão (fora do gerador), com `noindex` e sem link no site.
-A descrição abaixo é da versão mais nova, na branch `codex/painel-indicacoes`, ainda fora da
-`main` (dezembro/2026). Na `main` está uma versão anterior.
+A versão atual está na `main` desde 09/12/2026. Por ora não há banco: está planejado migrar
+para o Supabase (veja a decisão de hospedagem com a pessoa responsável).
 - Dados só no `localStorage` do navegador (chave `ee-indique-ganhe-v2`): cada computador vê os seus.
   Não há login. Não mude o formato sem migrar (veja `normaliza` e `migra` em `painel.js`).
 - Recompensa: valor integral do 1º honorário pago pelo indicado.
