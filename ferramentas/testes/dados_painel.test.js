@@ -57,6 +57,12 @@ const storage = { getItem: (k) => guardado[k] ?? null, setItem: (k, v) => (guard
   let relogio = 1_000_000;
   const DB = EEDados.criar({ url: "https://x.supabase.co/", chave: "pub", fetch: sv.fetch, storage, agora: () => relogio });
 
+  // --- telefone: só dígitos, sem 55; válido = 10 ou 11 dígitos
+  confere(EEDados.foneBanco("+55 (35) 99938-1046") === "35999381046", "tira o 55 do país");
+  confere(EEDados.foneValido("(35) 99938-1046") && EEDados.foneValido("35 3333-4444"), "aceita celular (11) e fixo (10)");
+  confere(!EEDados.foneValido("") && !EEDados.foneValido("9938-1046") && !EEDados.foneValido("123"), "recusa vazio e incompleto");
+  confere(EEDados.linhaPessoa({ nome: "A", fone: "55 35 99938-1046", pix: "", cliente: false }).fone === "35999381046", "pessoa vai ao banco sem 55 e só com dígitos");
+
   // --- login
   confere(!DB.temSessao(), "começa sem sessão");
   let erro = null; try { await DB.entrar("equipe@ee.com", "errada"); } catch (e) { erro = e; }

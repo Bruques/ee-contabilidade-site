@@ -86,6 +86,8 @@ function dadosLocais() {
 
 /* ---------- estado e gravação ---------- */
 const CFG = window.EE_SUPABASE || {};
+/* Telefone é OBRIGATÓRIO (10 ou 11 dígitos, com DDD): é o único meio de a equipe falar com as pessoas. */
+const foneValido = EEDados.foneValido;
 const DB = EEDados.criar({ url: CFG.url, chave: CFG.chave, storage: localStorage });
 let S = vazio();
 let instantaneo = null;          // como estava no banco na última leitura/gravação (para saber o que mudou)
@@ -336,7 +338,7 @@ function telaAjustes() {
         <label class="btn" style="margin:0">Importar de um arquivo<input type="file" id="importar" accept="application/json,.json" hidden></label>
       </div></section>
     ${temLocal ? `<section class="card"><h2>Dados antigos deste navegador</h2>
-      <p class="sub">Este computador guarda ${plural(local.ind.length, "indicação", "indicações")} da versão anterior do painel, que salvava só no navegador. Importe para o banco para a equipe ver.</p>
+      <p class="sub">Este computador guarda ${plural(local.ind.length, "indicação", "indicações")} da versão anterior do painel, que salvava só no navegador. Importe para o banco para a equipe ver. Só entram as que têm telefone válido.</p>
       <div class="rodape" ${lado}><button class="btn forte" data-act="importar-local">Importar para o banco</button></div></section>` : ""}
     <section class="card"><h2>Privacidade (LGPD)</h2>
       <p class="sub">Para atender um pedido de exclusão, abra a pessoa em "Quem indica" e use "Excluir cadastro", ou abra a indicação e use "Excluir". Indicações "Não fechou" com mais de 12 meses devem ser apagadas${antigas ? `: há ${plural(antigas, "pendente", "pendentes")}` : ", e hoje não há nenhuma pendente"}.</p>
@@ -395,9 +397,9 @@ function formIndicacao(i) {
   let avisado = "";
   const corpo = `<div class="campos">
     ${i ? "" : campo("quem", "Quem indicou *", "", `list="lista-pessoas" autocomplete="off"`, "inteiro") + `<datalist id="lista-pessoas">${S.pessoas.map(x => `<option value="${esc(x.nome)}">`).join("")}</datalist>
-      ${campo("quemFone", "WhatsApp de quem indicou", "", `type="tel" placeholder="(35) 9…"`)}${campo("pix", "Pix de quem indicou")}
+      ${campo("quemFone", "WhatsApp de quem indicou (obrigatório se for pessoa nova)", "", `type="tel" placeholder="(35) 9…"`)}${campo("pix", "Pix de quem indicou")}
       <div class="inteiro"><label><input type="checkbox" name="cliente">Quem indicou já é cliente da E&E</label></div>`}
-    ${campo("nome", "Quem foi indicado *", i?.nome)}${campo("fone", "Telefone do indicado", i?.fone, `type="tel"`)}
+    ${campo("nome", "Quem foi indicado *", i?.nome)}${campo("fone", "Telefone do indicado *", i?.fone, `type="tel" required placeholder="(35) 9…"`)}
     ${escolha("servico", "Serviço de interesse", ["", ...SERVICOS], i?.servico || "")}
     ${campo("combinado", "Honorário combinado (se já souber)", campoValor(i?.combinado), `inputmode="decimal" placeholder="1.000,00"`)}
     ${campoData("dIndicada", "Data da indicação", i?.dIndicada || hoje(), { max: i?.dReuniaoRealizada || i?.dFechou || i?.dPerdida || hoje(), obrigatorio: true })}
@@ -406,6 +408,12 @@ function formIndicacao(i) {
   janela(i ? `Editar indicação` : "Nova indicação", corpo, f => {
     const nome = f.nome.trim();
     if (!nome || (!i && !f.quem.trim())) return "Preencha quem indicou e quem foi indicado.";
+    if (!foneValido(f.fone)) return "Informe o telefone do indicado com DDD (10 ou 11 números). Sem ele a equipe não consegue entrar em contato.";
+    if (!i) {
+      const informou = f.quemFone.trim(), existente = S.pessoas.find(x => plano(x.nome) === plano(f.quem));
+      if (informou && !foneValido(informou)) return "O WhatsApp de quem indicou está incompleto: use DDD e número.";
+      if (!informou && !(existente && foneValido(existente.fone))) return "Informe o WhatsApp de quem indicou, com DDD. Sem ele não dá para avisar sobre a recompensa.";
+    }
     const igual = S.ind.find(x => x.id !== i?.id && (plano(x.nome) === plano(nome) || (digitos(f.fone).length >= 8 && digitos(x.fone) === digitos(f.fone))));
     if (igual && avisado !== plano(nome)) {
       avisado = plano(nome);
@@ -541,12 +549,13 @@ function verIndicacao(i) {
 function verPessoa(p) {
   const r = resumoPessoa(p);
   janela(esc(p.nome), `<p class="sub">${plural(r.l.length, "indicação", "indicações")} · a receber ${brl(r.aReceber)} · já recebeu ${brl(r.recebido)}</p>
-    <div class="campos">${campo("nome", "Nome", p.nome, "", "inteiro")}${campo("fone", "WhatsApp", p.fone, `type="tel"`)}${campo("pix", "Chave Pix", p.pix)}
+    <div class="campos">${campo("nome", "Nome", p.nome, "", "inteiro")}${campo("fone", "WhatsApp *", p.fone, `type="tel" required`)}${campo("pix", "Chave Pix", p.pix)}
     <div class="inteiro"><label><input type="checkbox" name="cliente"${p.cliente ? " checked" : ""}>É cliente da E&E</label></div></div>
     <div class="rodape"><button type="button" class="btn perigo esq" data-act="excluir-pessoa" data-id="${p.id}">Excluir cadastro</button><button class="btn forte">Salvar dados</button></div>
     <h3 style="margin-top:18px">Histórico</h3>${r.l.map(i => `<div class="item"><div>${abrir(i)}<p>${dt(i.dIndicada)}${i.valor ? ` · ${brl(i.valor)}` : ""}</p></div><div>${tag(i)}</div></div>`).join("") || `<p class="vazio">Sem indicações.</p>`}`, f => {
     const nome = f.nome.trim();
     if (!nome) return "Informe o nome.";
+    if (!foneValido(f.fone)) return "Informe o WhatsApp com DDD (10 ou 11 números).";
     if (S.pessoas.some(x => x.id !== p.id && plano(x.nome) === plano(nome))) return "Já existe outra pessoa com esse nome.";
     Object.assign(p, { nome, fone: f.fone.trim(), pix: f.pix.trim(), cliente: f.cliente === "on" });
     return fim("Dados salvos");
@@ -647,8 +656,10 @@ const ACOES = {
   "importar-local": async () => {
     const local = dadosLocais();
     if (!local || !local.ind.length) return;
-    if (!confirm(`Importar ${plural(local.ind.length, "indicação", "indicações")} deste navegador para o banco? Se já importou antes, elas ficarão duplicadas.`)) return;
-    if (await importaDe(local, "Dados antigos importados") && confirm("Importado. Apagar os dados antigos deste navegador para não importar de novo?")) {
+    const prep = preparaImportacao(local);
+    if (!prep.ind.length) return toast("Nenhuma indicação antiga tem telefone válido, então nada pode ser importado.");
+    if (!confirm(`Importar ${plural(prep.ind.length, "indicação", "indicações")} deste navegador para o banco${textoPuladas(prep.puladas)}? Se já importou antes, elas ficarão duplicadas.`)) return;
+    if (await importaDe(prep, "Dados antigos importados") && confirm("Importado. Apagar os dados antigos deste navegador para não importar de novo?")) {
       localStorage.removeItem(KEY); localStorage.removeItem(KEY_ANTIGA); desenha();
     }
   },
@@ -662,21 +673,37 @@ const ACOES = {
   },
 };
 
-/* Junta uma cópia (arquivo ou dados antigos do navegador) aos dados do banco. Reaproveita quem já existe pelo nome. */
-async function importaDe(novo, texto) {
-  const mapa = new Map();
+/* Importação: separa o que pode entrar do que não pode. Telefone é obrigatório, então indicação sem telefone
+   válido (do indicado ou de quem indicou, se for pessoa nova) fica de fora. Quem já existe é reaproveitado pelo nome. */
+function preparaImportacao(novo) {
+  const resolve = new Map();                        // id antigo da pessoa -> { existente: id } | { novo: pessoa }
   for (const p of novo.pessoas) {
     const ja = S.pessoas.find(x => plano(x.nome) === plano(p.nome));
-    if (ja) { mapa.set(p.id, ja.id); continue; }
-    const id = idTemp();
-    S.pessoas.push({ id, nome: p.nome, fone: p.fone, pix: p.pix, cliente: p.cliente });
-    mapa.set(p.id, id);
+    if (ja) resolve.set(p.id, { existente: ja.id });
+    else if (foneValido(p.fone)) resolve.set(p.id, { novo: p });
   }
-  for (const i of novo.ind) if (mapa.has(i.pessoa)) S.ind.push({ ...i, id: idTemp(), pessoa: mapa.get(i.pessoa), origem: "painel", repetida: false, aceiteTerceiro: false });
+  const ind = novo.ind.filter(i => resolve.has(i.pessoa) && foneValido(i.fone));
+  return { resolve, ind, puladas: novo.ind.length - ind.length };
+}
+const textoPuladas = n => n ? ` (${plural(n, "ficará", "ficarão")} de fora por falta de telefone válido)` : "";
+
+/* Junta uma cópia (arquivo ou dados antigos do navegador) aos dados do banco. */
+async function importaDe(prep, texto) {
+  const ids = new Map();
+  for (const i of prep.ind) {
+    if (ids.has(i.pessoa)) continue;
+    const r = prep.resolve.get(i.pessoa);
+    if (r.existente) { ids.set(i.pessoa, r.existente); continue; }
+    const id = idTemp();
+    S.pessoas.push({ id, nome: r.novo.nome, fone: r.novo.fone, pix: r.novo.pix, cliente: r.novo.cliente });
+    ids.set(i.pessoa, id);
+  }
+  for (const i of prep.ind) S.ind.push({ ...i, id: idTemp(), pessoa: ids.get(i.pessoa), origem: "painel", repetida: false, aceiteTerceiro: false });
   try { await salva(); } catch (e) { await falhaAoGravar(e); return false; }
   desenha(); toast(texto);
   return true;
 }
+
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]");
   if (el && Object.hasOwn(ACOES, el.dataset.act)) ACOES[el.dataset.act](Number(el.dataset.id), el);
@@ -692,10 +719,11 @@ document.addEventListener("change", e => {
   if (e.target.id === "importar" && e.target.files[0]) {
     const input = e.target;
     input.files[0].text().then(t => {
-      const novo = normaliza(JSON.parse(t));
+      const prep = preparaImportacao(normaliza(JSON.parse(t)));
       input.value = "";
-      if (!confirm(`Importar ${plural(novo.ind.length, "indicação", "indicações")} do arquivo para o banco? Elas serão ADICIONADAS às que já existem (se importar duas vezes, ficam duplicadas).`)) return;
-      return importaDe(novo, "Arquivo importado");
+      if (!prep.ind.length) return toast("Nenhuma indicação do arquivo tem telefone válido, então nada pode ser importado.");
+      if (!confirm(`Importar ${plural(prep.ind.length, "indicação", "indicações")} do arquivo para o banco${textoPuladas(prep.puladas)}? Elas serão ADICIONADAS às que já existem (se importar duas vezes, ficam duplicadas).`)) return;
+      return importaDe(prep, "Arquivo importado");
     }).catch(() => toast("Esse arquivo não é uma cópia válida"));
   }
 });
@@ -747,4 +775,5 @@ async function atualizaSilencioso() {
 setInterval(atualizaSilencioso, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) atualizaSilencioso(); });
 
+document.body.dataset.pronto = "1"; // sinal para os testes: o script terminou de carregar e os botões já respondem
 iniciar();

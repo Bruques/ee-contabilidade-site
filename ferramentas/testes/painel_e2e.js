@@ -101,24 +101,29 @@ async function abreChrome() {
   const { proc, ws } = await abreChrome();
   await new Promise((r) => (ws.onopen = r));
   let n = 0; const pend = new Map();
-  ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); } };
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); }
+    // erros de JavaScript da própria página aparecem aqui: ajudam a achar a causa de uma falha
+    if (d.method === "Runtime.exceptionThrown") console.log("  [erro na página]", d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
+  };
   const send = (method, params = {}) => new Promise((r) => { const i = ++n; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
   const ev = async (expr) => {
     const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
     if (r.result?.exceptionDetails) throw new Error("JS na página: " + JSON.stringify(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails));
     return r.result.result.value;
   };
-  const espera = async (expr, rotulo) => { for (let k = 0; k < 60; k++) { if (await ev(expr)) return true; await dorme(150); } falhas.push("tempo esgotado: " + rotulo); console.log("  FALHA: tempo esgotado:", rotulo); return false; };
+  const espera = async (expr, rotulo) => { for (let k = 0; k < 60; k++) { if (await ev(expr)) return true; await dorme(150); } falhas.push("tempo esgotado: " + rotulo); console.log("  FALHA: tempo esgotado:", rotulo, "| estado da página:", await ev(`JSON.stringify({ estado: document.body.dataset.estado, erroLogin: document.querySelector('#entrar-erro')?.textContent, toast: document.querySelector('#toast')?.textContent })`)); return false; };
   const print = async (nome) => { if (!SHOTS) return; const r = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(path.join(SHOTS, nome), Buffer.from(r.result.data, "base64")); };
   const preenche = (sel, v) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('input', {bubbles:true})); })()`;
   const envia = (sel) => ev(`document.querySelector(${JSON.stringify(sel)}).requestSubmit()`);
 
   try {
-    await send("Page.enable");
+    await send("Page.enable"); await send("Runtime.enable");
     await send("Page.navigate", { url: `http://127.0.0.1:${P_SITE}/programa-indicacao/` });
 
     console.log("Login");
-    await espera(`document.body.dataset.estado === 'deslogado'`, "tela de login");
+    await espera(`document.body.dataset.pronto === '1' && document.body.dataset.estado === 'deslogado'`, "tela de login");
     confere(await ev(`getComputedStyle(document.querySelector('#entrar')).display !== 'none' && getComputedStyle(document.querySelector('#view')).display === 'none' && getComputedStyle(document.querySelector('#nav')).display === 'none'`), "deslogado: só o login aparece");
     await print("1-login.png");
     await ev(preenche("#e-email", "equipe@ee.com")); await ev(preenche("#e-senha", "errada")); await envia("#form-entrar");
@@ -136,7 +141,15 @@ async function abreChrome() {
     console.log("Criar indicação (ids temporários viram reais)");
     await ev(`document.querySelector('.topo [data-act=nova]').click()`);
     await espera(`!!document.querySelector('#modal form #m-quem')`, "formulário de nova indicação");
-    for (const [s, v] of [["#m-quem", "Carla Nova"], ["#m-quemFone", "(35) 97777-1111"], ["#m-nome", "Rancho Teste"], ["#m-fone", "(35) 96666-2222"]]) await ev(preenche(s, v));
+    const erroDaJanela = () => ev(`document.querySelector('#modal .erro').textContent`);
+    // telefone é obrigatório: indicado incompleto, e quem indicou (pessoa nova) sem telefone, são recusados
+    for (const [s, v] of [["#m-quem", "Carla Nova"], ["#m-nome", "Rancho Teste"], ["#m-fone", "123"]]) await ev(preenche(s, v));
+    await envia("#modal form");
+    confere(/telefone do indicado/i.test(await erroDaJanela()), "recusa telefone incompleto do indicado");
+    await ev(preenche("#m-fone", "(35) 96666-2222")); await envia("#modal form");
+    confere(/WhatsApp de quem indicou/i.test(await erroDaJanela()), "recusa pessoa nova sem WhatsApp de quem indicou");
+    confere(!db.indicacoes.some((i) => i.nome === "Rancho Teste"), "nada foi gravado enquanto faltava telefone");
+    await ev(preenche("#m-quemFone", "(35) 97777-1111"));
     await envia("#modal form");
     await espera(`document.querySelector('#toast').textContent.includes('Indicação registrada')`, "indicação registrada");
     const carla = db.pessoas.find((p) => p.nome === "Carla Nova"), rancho = db.indicacoes.find((i) => i.nome === "Rancho Teste");

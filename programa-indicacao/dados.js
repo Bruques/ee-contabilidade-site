@@ -18,6 +18,14 @@
 (function (raiz) {
   const digitos = (s) => String(s ?? "").replace(/\D/g, "");
 
+  /* Telefone como vai ao banco: só dígitos, sem o 55 do país. Válido = 10 ou 11 dígitos (DDD + número). */
+  function foneBanco(s) {
+    let d = digitos(s);
+    if ((d.length === 12 || d.length === 13) && d.startsWith("55")) d = d.slice(2);
+    return d;
+  }
+  const foneValido = (s) => /^\d{10,11}$/.test(foneBanco(s));
+
   /* "35999381046" -> "(35) 99938-1046" (só para mostrar; no banco vai só dígitos) */
   function formataFone(d) {
     d = digitos(d);
@@ -38,7 +46,7 @@
   const coluna = (campo) => COLUNA_I[campo] || campo;
 
   function valorParaBanco(campo, v) {
-    if (campo === "fone") return digitos(v);
+    if (campo === "fone") return foneBanco(v);
     if (DATAS.has(campo)) return v ? v : null;
     if (campo === "combinado" || campo === "valor") return v || null;
     if (campo === "cliente") return v === true;
@@ -186,7 +194,7 @@
     };
   }
 
-  const api = { criar, instantaneo, formataFone, digitos, linhaIndicacao, linhaPessoa, doBancoIndicacao, doBancoPessoa };
+  const api = { criar, instantaneo, formataFone, digitos, foneBanco, foneValido, linhaIndicacao, linhaPessoa, doBancoIndicacao, doBancoPessoa };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else raiz.EEDados = api;
 })(typeof window !== "undefined" ? window : globalThis);

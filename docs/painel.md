@@ -47,6 +47,7 @@ Regras importantes:
   Nunca crie ids positivos no navegador: colidiriam com os do banco (e com os que o formulário do site cria).
 - **Formulários devolvem a promessa:** escreva `return fim("...")` dentro do `aoEnviar` de `janela()`.
   Sem o `return`, a janela não espera a gravação.
+- **Telefone é obrigatório** para quem indicou e para o indicado (10–11 dígitos com DDD; o painel recusa antes de gravar e o banco também). Importações (arquivo ou dados antigos do navegador) pulam registros sem telefone válido e avisam quais.
 - Telefones: no banco só dígitos; na tela são formatados (`(35) 99938-1046`). A tradução é do `dados.js`.
 - Se criar um **campo novo** em `indicacoes` ou `pessoas`: coluna em `supabase/schema.sql` (e rodar no
   Supabase), lista `CAMPOS_I`/`CAMPOS_P` e tradução em `dados.js`, `normaliza()` em `painel.js`,

@@ -58,9 +58,12 @@ Etapas: `novo` (A contatar), `reuniao`, `contato` (Em negociação), `fechou` (A
 
 ## Mudanças no schema já aplicadas
 
-- **09/12/2026, telefone opcional:** `pessoas.fone` e `indicacoes.fone` passaram a aceitar `''` (o painel
-  permite cadastrar sem telefone). Quem já rodou o schema antes desta data precisa **rodar o arquivo de
-  novo** (é seguro) para o painel conseguir criar pessoas sem telefone.
+- **09/12/2026, telefone obrigatório:** decisão do projeto: o telefone é o único meio de a equipe falar com
+  quem indicou e com quem foi indicado, então **nunca** pode ficar vazio. `pessoas.fone` e `indicacoes.fone`
+  têm `check (fone ~ '^[0-9]{10,11}$')` (só dígitos, DDD + número, sem o 55). O arquivo recria a restrição
+  de forma idempotente: quem já rodou o schema antes **precisa rodar o arquivo de novo** (é seguro; se
+  houver linha antiga com telefone fora do padrão, o SQL acusa erro e ela precisa ser corrigida antes).
+  Não volte a aceitar `''` sem decisão explícita das donas.
 
 ## Testar
 

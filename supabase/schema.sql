@@ -16,7 +16,7 @@
 create table if not exists public.pessoas (
   id                 bigint generated always as identity primary key,
   nome               text not null check (char_length(nome) between 2 and 120),
-  fone               text not null check (fone ~ '^[0-9]{8,13}$'),   -- só dígitos
+  fone               text not null check (fone ~ '^[0-9]{10,11}$'),  -- só dígitos, com DDD. OBRIGATÓRIO: é o único jeito de contatar
   pix                text check (char_length(pix) <= 120),
   cliente            boolean not null default false,
   aceite_regras_em   timestamptz,                                    -- quando aceitou as regras (prova do consentimento)
@@ -29,7 +29,7 @@ create table if not exists public.indicacoes (
   id                   bigint generated always as identity primary key,
   pessoa_id            bigint not null references public.pessoas (id) on delete cascade,
   nome                 text not null check (char_length(nome) between 2 and 120),
-  fone                 text not null check (fone ~ '^[0-9]{8,13}$'),
+  fone                 text not null check (fone ~ '^[0-9]{10,11}$'),  -- só dígitos, com DDD. OBRIGATÓRIO
   servico              text not null default '' check (char_length(servico) <= 60),
   obs                  text not null default '' check (char_length(obs) <= 300),
   etapa                text not null default 'novo'
@@ -58,13 +58,14 @@ create index if not exists indicacoes_pessoa_idx on public.indicacoes (pessoa_id
 create index if not exists indicacoes_fone_idx on public.indicacoes (fone);
 create index if not exists indicacoes_etapa_idx on public.indicacoes (etapa);
 
--- ------------------------------------------------ ajuste (09/12/2026): telefone opcional na equipe
--- O painel deixa cadastrar pessoas/indicados sem telefone ('' = vazio). O formulário público continua
--- exigindo telefone válido (isso é checado dentro de enviar_indicacao). Seguro de rodar várias vezes.
+-- ------------------------------------------------ telefone obrigatório (decisão de 09/12/2026)
+-- O telefone é o único meio de a equipe falar com a pessoa indicada e com quem indicou, então NUNCA
+-- pode ficar vazio nem inválido (10 ou 11 dígitos, com DDD). Estas linhas fazem valer a regra também
+-- em bancos criados antes dela. Seguro de rodar várias vezes.
 alter table public.pessoas    drop constraint if exists pessoas_fone_check;
-alter table public.pessoas    add  constraint pessoas_fone_check    check (fone = '' or fone ~ '^[0-9]{8,13}$');
+alter table public.pessoas    add  constraint pessoas_fone_check    check (fone ~ '^[0-9]{10,11}$');
 alter table public.indicacoes drop constraint if exists indicacoes_fone_check;
-alter table public.indicacoes add  constraint indicacoes_fone_check check (fone = '' or fone ~ '^[0-9]{8,13}$');
+alter table public.indicacoes add  constraint indicacoes_fone_check check (fone ~ '^[0-9]{10,11}$');
 
 -- ------------------------------------------------------- acesso (RLS e grants)
 
