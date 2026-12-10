@@ -15,9 +15,12 @@ Como o formulário funciona:
 
 Para mudar o TEXTO das regras, edite regras_indicacao.py, não este arquivo.
 """
-from layout import botao, documento, esc
+from layout import _contato, botao, documento, esc, trilha_ld
 from paginas import NOME, ancora, topo
 import regras_indicacao as R
+
+# Enquanto as regras forem rascunho, a página fica fora da busca e do sitemap (volta sozinha ao mudar VERSAO).
+PRONTA_PARA_BUSCA = "rascunho" not in R.VERSAO
 
 DESCRICAO = ("Indique um produtor rural para a E&E Contabilidade e ganhe o valor integral do primeiro "
              "honorário pago por ele. Veja como funciona e as regras do programa.")
@@ -27,7 +30,7 @@ def formulario():
     opcoes = "".join(f'<option value="{esc(s)}">{esc(s)}</option>' for s in R.SERVICOS)
     return f'''<div class="notice" id="indicacao-indisponivel">
   <p>O cadastro online está temporariamente indisponível. Fale com a gente pelo
-  <a data-wa hidden>WhatsApp</a> e registramos a sua indicação.</p>
+  <a data-wa {_contato("whatsapp")}>WhatsApp</a> e registramos a sua indicação.</p>
   <noscript><p>Ative o JavaScript do navegador para usar o formulário.</p></noscript>
 </div>
 <form id="form-indicacao" class="indique-form" data-versao="{R.VERSAO}" novalidate hidden>
@@ -83,4 +86,6 @@ def pagina():
   </div>
 </section>'''
     scripts = '<script src="assets/js/supabase-config.js"></script>\n<script src="assets/js/indicacao.js"></script>'
-    return documento(f"Indique e Ganhe | {NOME}", DESCRICAO, corpo, classe="inner", scripts=scripts)
+    return documento(f"Indique e Ganhe | {NOME}", DESCRICAO, corpo, "indique-e-ganhe.html", classe="inner",
+                     scripts=scripts, indexar=PRONTA_PARA_BUSCA,
+                     ld=[trilha_ld([("Início", "index.html"), ("Indique e Ganhe", "indique-e-ganhe.html")])])

@@ -14,14 +14,21 @@ from pathlib import Path
 import home
 import indicacao
 import paginas
+from layout import DOMINIO, url
 
 RAIZ = Path(__file__).resolve().parent.parent
 NOME = "E&E Contabilidade"
 
 # ---------------------------------------------------------------- artigos
+# "resumo" responde a pergunta do título só com o que o próprio texto já diz. "fontes": só link oficial conferido.
+EC132 = ('Emenda Constitucional 132/2023', 'https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm')
+LC214 = ('Lei Complementar 214/2025', 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm')
+LEI8023 = ("Lei 8.023/1990 (Imposto de Renda sobre a atividade rural)", "https://www.planalto.gov.br/ccivil_03/leis/l8023.htm")
 ARTIGOS = [
     {
         "slug": "reforma-tributaria-produtor-rural",
+        "resumo": "a Reforma substitui gradualmente PIS, Cofins, ICMS e ISS por dois tributos, a CBS e o IBS, com transição até 2033. Para o produtor, pode mudar a forma de emitir notas, organizar documentos e negociar; o efeito depende da atividade, do porte e da forma de tributação.",
+        "fontes": [EC132, LC214],
         "titulo": "Reforma Tributária: o que muda para o produtor rural?",
         "seo": "Reforma Tributária e produtor rural: o que muda",
         "desc": "Entenda de forma clara como a Reforma Tributária pode afetar o produtor rural, o que muda com CBS e IBS e como se preparar com antecedência.",
@@ -42,6 +49,8 @@ ARTIGOS = [
     },
     {
         "slug": "cbs-ibs-agronegocio",
+        "resumo": "a CBS é federal e o IBS é de estados e municípios. O tributo pago nas etapas anteriores gera crédito para quem compra, por isso a documentação fiscal correta pode pesar na negociação. Há regras específicas para a produção rural.",
+        "fontes": [EC132, LC214],
         "titulo": "CBS e IBS: como podem impactar o agronegócio?",
         "seo": "CBS e IBS no agronegócio: impactos para o produtor",
         "desc": "O que são CBS e IBS, como funciona a não cumulatividade e quais impactos podem ser esperados para o produtor rural e o agronegócio.",
@@ -63,6 +72,7 @@ ARTIGOS = [
     },
     {
         "slug": "nota-fiscal-produtor-rural",
+        "resumo": "a nota fiscal comprova a venda ou a movimentação da mercadoria e serve de base para a escrituração e o Imposto de Renda. Quando e como emitir depende do estado, da operação e do enquadramento do produtor.",
         "titulo": "Nota Fiscal Rural: o que o produtor precisa saber?",
         "seo": "Nota fiscal do produtor rural: o que você precisa saber",
         "desc": "Guia introdutório sobre nota fiscal do produtor rural: quando emitir, cuidados com o cadastro, certificado digital e boas práticas de organização.",
@@ -84,6 +94,8 @@ ARTIGOS = [
     },
     {
         "slug": "imposto-de-renda-produtor-rural",
+        "resumo": "o produtor rural pessoa física apura a atividade rural em um demonstrativo próprio da declaração anual, pela escrituração (como o Livro Caixa) ou por uma forma simplificada sobre a receita bruta.",
+        "fontes": [LEI8023],
         "titulo": "Imposto de Renda do Produtor Rural",
         "seo": "Imposto de Renda do produtor rural: pontos de atenção",
         "desc": "Pontos de atenção sobre o Imposto de Renda do produtor rural pessoa física: apuração da atividade rural, escrituração e organização de documentos.",
@@ -104,6 +116,7 @@ ARTIGOS = [
     },
     {
         "slug": "holding-rural-quando-faz-sentido",
+        "resumo": "pode fazer sentido quando há patrimônio rural relevante e a família quer organizar a gestão e a sucessão. Tem custos e implicações tributárias, e em alguns casos não compensa.",
         "titulo": "Holding Rural: quando faz sentido?",
         "seo": "Holding rural: quando faz sentido para a propriedade",
         "desc": "O que é uma holding rural, para que serve no planejamento patrimonial e sucessório e quais cuidados considerar antes de constituir uma.",
@@ -124,6 +137,7 @@ ARTIGOS = [
     },
     {
         "slug": "planejamento-tributario-agronegocio",
+        "resumo": "é estudar com antecedência as alternativas legais de tributação, a partir de notas, receitas e despesas organizadas. Não tem relação com sonegação.",
         "titulo": "Planejamento tributário no agronegócio",
         "seo": "Planejamento tributário no agronegócio: por onde começar",
         "desc": "Como o planejamento tributário ajuda produtores rurais e empresas do agronegócio a organizar a operação e a tomar decisões com mais segurança.",
@@ -191,6 +205,23 @@ LEGAL_TERMOS = [
     ("Foro", "<p><span class=\"todo\">[TODO: definir foro e demais cláusulas com assessoria jurídica]</span></p>"),
 ]
 
+# Arquivos de rastreamento e da hospedagem, gerados junto com as páginas.
+def sitemap(arquivos):
+    itens = "".join(f"  <url><loc>{url(a)}</loc></url>\n" for a in arquivos)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{itens}</urlset>\n')
+
+
+# Um único grupo "*": vale para Googlebot e OAI-SearchBot; nenhuma regra de treinamento (GPTBot) foi mudada.
+# O painel não é bloqueado aqui de propósito: o robô precisa abrir a página para ver o noindex.
+ROBOTS = f"User-agent: *\nAllow: /\n\nSitemap: {DOMINIO}/sitemap.xml\n"
+
+# Cabeçalhos lidos pelo Cloudflare Pages: tira da busca o que não é página do site e o endereço *.pages.dev.
+HEADERS = "".join(f"{caminho}\n  X-Robots-Tag: noindex\n\n" for caminho in (
+    "https://:projeto.pages.dev/*", "/docs/*", "/ferramentas/*", "/supabase/*", "/AGENTS.md", "/CLAUDE.md",
+    "/programa-indicacao/*"))
+
+
 def escrever(caminho, conteudo):
     destino = RAIZ / caminho
     destino.parent.mkdir(exist_ok=True)
@@ -205,4 +236,11 @@ if __name__ == "__main__":
     escrever("privacidade.html", paginas.legal("privacidade.html", "Política de Privacidade", "Como a E&E Contabilidade trata os dados pessoais coletados neste site, conforme a LGPD.", LEGAL_PRIV))
     escrever("termos.html", paginas.legal("termos.html", "Termos de Uso", "Termos de uso do site da E&E Contabilidade.", LEGAL_TERMOS))
     escrever("indique-e-ganhe.html", indicacao.pagina())
+    escrever("404.html", paginas.nao_encontrada())
+    publicas = ["index.html", "conteudos/index.html"] + [f'conteudos/{a["slug"]}.html' for a in ARTIGOS]
+    if indicacao.PRONTA_PARA_BUSCA:
+        publicas.append("indique-e-ganhe.html")
+    escrever("sitemap.xml", sitemap(publicas))
+    escrever("robots.txt", ROBOTS)
+    escrever("_headers", HEADERS)
     print("Páginas geradas em", RAIZ)

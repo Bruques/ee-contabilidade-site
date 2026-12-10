@@ -57,6 +57,7 @@ Para as regras de trabalho (o que editar, o que nunca fazer), leia primeiro o `A
 | Camada de dados do painel | `node ferramentas/testes/dados_painel.test.js` | login, tradução, ids temporários, gravar só o que mudou |
 | Painel de ponta a ponta | `node ferramentas/testes/painel_e2e.js` | Chrome real contra um Supabase falso |
 | Segurança do banco | `bash supabase/testar.sh` (`--gravar` grava 1 linha de teste) | visitante não lê nem altera; validações da função |
+| SEO técnico | `python3 ferramentas/testes/seo.test.py` | canônicas, sitemap, noindex, JSON-LD, links; veja `seo.md` |
 | Visual | veja "Rodar e conferir" no `AGENTS.md` | conferir no navegador, computador e celular |
 
 ## Armadilhas já encontradas

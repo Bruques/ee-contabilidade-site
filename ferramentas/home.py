@@ -1,5 +1,6 @@
 """Monta a página inicial. As peças comuns ficam em layout.py. Chamado por gerar_paginas.py."""
-from layout import WA, botao, documento, esc, ic, marca_dagua, titulo
+from layout import (CIDADES, CONFIG, CONTATOS, DOMINIO, NOME_SITE, WA, _contato, botao, documento, esc, ic,
+                    marca_dagua, telefone_visivel, titulo, url)
 
 # (chave, nome curto, nome completo, descrição, ícone, imagem, link, rótulo do link)
 SERVICOS = [
@@ -56,9 +57,33 @@ GALERIA = [
     ("galeria-socias-morango.jpg", "Sócias da E&E na escultura de morango"),
 ]
 
-TITULO = "Contabilidade para Produtor Rural em Bom Repouso - MG | E&E Contabilidade"
-DESCRICAO = ("Contabilidade rural e para o agronegócio em Bom Repouso - MG e Sul de Minas. Assessoria ao produtor "
-             "rural, nota fiscal, imposto de renda, holding rural e Reforma Tributária.")
+TITULO = "Contabilidade rural em Bom Repouso e Bueno Brandão | E&E"
+DESCRICAO = ("E&E Contabilidade: contabilidade para produtor rural e agronegócio em Bom Repouso e Bueno Brandão (MG). "
+             "Nota fiscal, Livro Caixa e Imposto de Renda.")
+
+
+def dados_estruturados():
+    """Só o que a própria página mostra. Falta confirmar endereço e horário de cada unidade (docs/seo.md)."""
+    negocio = {
+        "@context": "https://schema.org", "@type": "AccountingService", "@id": url("index.html") + "#escritorio",
+        "name": NOME_SITE, "url": url("index.html"), "description": DESCRICAO,
+        "logo": f"{DOMINIO}/imagens/web/logo.png", "image": f"{DOMINIO}/imagens/web/galeria-equipe-morango.jpg",
+        "areaServed": [{"@type": "City", "name": c} for c in CIDADES],
+        "location": [{"@type": "Place", "name": f"{NOME_SITE} - {c}", "address": {
+            "@type": "PostalAddress", "addressLocality": c, "addressRegion": "MG", "addressCountry": "BR"}}
+            for c in CIDADES],
+        "knowsAbout": ["Contabilidade rural", "Nota fiscal do produtor rural", "Livro Caixa do produtor rural",
+                       "Imposto de Renda do produtor rural", "Reforma Tributária", "Holding rural"],
+    }
+    if CONFIG.get("telefone"):
+        negocio["telephone"] = CONFIG["telefone"]
+    if CONFIG.get("email"):
+        negocio["email"] = CONFIG["email"]
+    if CONTATOS["instagram"]:
+        negocio["sameAs"] = [CONTATOS["instagram"]]
+    site = {"@context": "https://schema.org", "@type": "WebSite", "name": NOME_SITE, "url": url("index.html"),
+            "inLanguage": "pt-BR"}
+    return [negocio, site]
 
 
 def render(artigos, topicos_atendimento, assuntos):
@@ -107,17 +132,11 @@ def render(artigos, topicos_atendimento, assuntos):
         for key, rotulo, icone, message, tip in topicos_atendimento)
     opcoes = "".join(f"<option>{a}</option>" for a in assuntos)
 
-    ld = ('{"@context":"https://schema.org","@type":"AccountingService","name":"E&E Contabilidade",'
-          '"description":"Contabilidade para produtor rural e agronegócio em Bom Repouso - MG.",'
-          '"address":{"@type":"PostalAddress","addressLocality":"Bom Repouso","addressRegion":"MG","addressCountry":"BR"},'
-          '"areaServed":["Bom Repouso","Sul de Minas"],"knowsAbout":["Contabilidade rural","Reforma Tributária",'
-          '"Nota fiscal do produtor rural","Imposto de Renda do produtor rural","Holding rural"]}')
-
     corpo = f'''<section class="panel hero" id="inicio">
   <div class="panel-inner">
     <img class="hero-bg" src="imagens/web/hero.jpg" alt="Ilustração de um produtor rural em uma plantação de morangos no Sul de Minas" width="1774" height="887" fetchpriority="high">
     <div class="hero-head">
-      <p class="eyebrow" data-intro>Contabilidade rural no Sul de Minas</p>
+      <p class="eyebrow" data-intro>Contabilidade rural em Bom Repouso e Bueno Brandão</p>
       {titulo(["Contabilidade", "que entende", "o campo."], "h1", "display")}
     </div>
     <div class="hero-side" data-intro>
@@ -300,10 +319,10 @@ def render(artigos, topicos_atendimento, assuntos):
         {titulo(["Vamos conversar", "sobre a sua", "propriedade?"])}
         <p data-rise>Escolha o assunto. O site ajuda a organizar as informações para a primeira conversa com a equipe.</p>
         <div class="contato-cards">
-          <a data-wa data-contact="whatsapp" hidden>{WA}<span>WhatsApp</span></a>
-          <a data-contact="telefone" hidden>{ic("phone")}<span>Telefone</span></a>
-          <a data-contact="email" hidden>{ic("mail")}<span>E-mail</span></a>
-          <a data-contact="instagram" hidden>{ic("insta")}<span>Instagram</span></a>
+          <a data-wa data-contact="whatsapp" {_contato("whatsapp")}>{WA}<span>WhatsApp</span></a>
+          <a data-contact="telefone" {_contato("telefone")}>{ic("phone")}<span>Telefone</span></a>
+          <a data-contact="email" {_contato("email")}>{ic("mail")}<span>E-mail</span></a>
+          <a data-contact="instagram" {_contato("instagram")}>{ic("insta")}<span>Instagram</span></a>
         </div>
         <div class="contact-guide" id="atendimento" hidden>
           <fieldset>
@@ -352,6 +371,8 @@ def render(artigos, topicos_atendimento, assuntos):
             <h3>Dois escritórios no Sul de Minas.</h3>
             <p class="place">{ic("pin")} Bom Repouso, MG</p>
             <p class="place">{ic("pin")} Bueno Brandão, MG</p>
+            <p class="place">{ic("phone")} <span>Telefone e WhatsApp: <span style="white-space:nowrap">{telefone_visivel()}</span></span></p>
+            <p class="place">{ic("mail")} {esc(CONFIG.get("email", ""))}</p>
             <a class="pill" href="https://www.google.com/maps/search/?api=1&amp;query=E%26E+Contabilidade+Bom+Repouso+MG" target="_blank" rel="noopener">Ver no mapa {ic("arrow")}</a>
           </div>
           <svg class="map" viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -363,4 +384,4 @@ def render(artigos, topicos_atendimento, assuntos):
     </div>
   </div>
 </section>'''
-    return documento(TITULO, DESCRICAO, corpo, home=True, classe="home", ld=ld)
+    return documento(TITULO, DESCRICAO, corpo, "index.html", home=True, classe="home", ld=dados_estruturados())

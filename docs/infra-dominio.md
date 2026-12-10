@@ -48,6 +48,7 @@ se aquele outro domínio não for renovado, o e-mail some. Solução futura: e-m
    DNS; remova antes os `A`/`AAAA` antigos de `@` (eles apontam para uma página estacionada).
 4. Conferir `https://eecontabil.com.br`, `https://www...` e, **de novo**, `https://app.eecontabil.com.br`.
 5. Só publicar a página Indique e Ganhe depois da revisão das donas e do jurídico.
+6. Seguir as verificações de `seo.md` (redirecionamento do `www`, 404, bloqueio de robôs, Search Console).
 
 ## Contas e quem é dono de quê
 
