@@ -1,9 +1,8 @@
 """Páginas internas: lista de conteúdos, artigos e textos legais."""
-import json
 import re
 import unicodedata
 
-from layout import botao, documento, esc, ic, marca_dagua, titulo
+from layout import DOMINIO, botao, documento, esc, ic, marca_dagua, titulo, trilha_ld, url
 
 NOME = "E&E Contabilidade"
 ROOT_ARTIGO = "../"
@@ -126,9 +125,10 @@ def hub(artigos):
     </div>
   </div>
 </section>'''
-    return documento(f"Conteúdos para o produtor rural | {NOME}",
-                     "Artigos e guias da E&E Contabilidade sobre Reforma Tributária, nota fiscal rural, imposto de renda, holding rural e planejamento tributário.",
-                     corpo, root, atual="Conteúdos", classe="inner")
+    return documento(f"Guias de contabilidade para produtor rural | {NOME}",
+                     "Guias da E&E Contabilidade, de Bom Repouso e Bueno Brandão (MG): nota fiscal rural, Imposto de Renda, Reforma Tributária e holding.",
+                     corpo, "conteudos/index.html", root, atual="Conteúdos", classe="inner",
+                     ld=[trilha_ld([("Início", "index.html"), ("Conteúdos", "conteudos/index.html")])])
 
 
 def leitura(blocos, indice, lateral=""):
@@ -151,6 +151,7 @@ def artigo(a, por_slug):
     root = ROOT_ARTIGO
     blocos = '<p class="notice">Conteúdo informativo, sem caráter de consultoria individual. <span class="todo">[TODO: revisão técnica pela equipe E&amp;E antes da publicação]</span></p>'
     indice = []
+    blocos += f'<p data-rise><strong>Em resumo:</strong> {a["resumo"]}</p>'
     for tipo, val in a["corpo"]:
         if tipo == "h2":
             indice.append(val)
@@ -159,9 +160,14 @@ def artigo(a, por_slug):
             blocos += f"<p data-rise>{val}</p>"
         else:
             blocos += "<ul data-rise>" + "".join(f"<li>{i}</li>" for i in val) + "</ul>"
+    if a.get("fontes"):
+        indice.append("Fontes oficiais")
+        blocos += ('<h2 id="fontes-oficiais" data-rise>Fontes oficiais</h2><ul data-rise>'
+                   + "".join(f'<li><a href="{u}" rel="noopener">{n}</a></li>' for n, u in a["fontes"]) + "</ul>")
     preparar = f'{root}index.html?assunto={ASSUNTO_DO_ARTIGO.get(a["slug"], "geral")}#contato'
     lateral = (f'<div class="aside-cta"><h2>Vamos conversar sobre a sua propriedade?</h2>'
-               f'{botao("Preparar atendimento", preparar, "btn-light")}</div>')
+               f'{botao("Preparar atendimento", preparar, "btn-light")}'
+               f'<p>A {NOME} atende produtores rurais em <a href="{root}index.html#contato">Bom Repouso e Bueno Brandão (MG)</a>.</p></div>')
     relacionados = "".join(cartao(por_slug[s], root) for s in a["rel"])
 
     corpo = topo(LINHAS[a["slug"]], a["cat"],
@@ -184,11 +190,15 @@ def artigo(a, por_slug):
     </div>
   </div>
 </section>'''
-    ld = json.dumps({"@context": "https://schema.org", "@type": "Article", "headline": a["titulo"],
-                     "description": a["desc"], "inLanguage": "pt-BR",
-                     "author": {"@type": "Organization", "name": NOME},
-                     "publisher": {"@type": "Organization", "name": NOME}}, ensure_ascii=False)
-    return documento(f'{a["seo"]} | {NOME}', a["desc"], corpo, root, atual="Conteúdos", classe="inner", ld=ld)
+    arquivo = f'conteudos/{a["slug"]}.html'
+    imagem = f'imagens/web/{IMAGENS[a["slug"]]}'
+    empresa = {"@type": "Organization", "name": NOME, "url": url("index.html")}
+    ld = [{"@context": "https://schema.org", "@type": "Article", "headline": a["titulo"], "description": a["desc"],
+           "inLanguage": "pt-BR", "mainEntityOfPage": url(arquivo), "image": f"{DOMINIO}/{imagem}",
+           "author": empresa, "publisher": empresa},
+          trilha_ld([("Início", "index.html"), ("Conteúdos", "conteudos/index.html"), (a["cat"], arquivo)])]
+    return documento(f'{a["seo"]} | E&E', a["desc"], corpo, arquivo, root, atual="Conteúdos", classe="inner",
+                     ld=ld, tipo="article", imagem=imagem)
 
 
 def legal(arquivo, nome_pagina, descricao, secoes):
@@ -198,4 +208,16 @@ def legal(arquivo, nome_pagina, descricao, secoes):
     linhas = {"privacidade.html": ["Política de", "Privacidade"], "termos.html": ["Termos", "de Uso"]}[arquivo]
     corpo = topo(linhas, "Informações legais", ['<a href="index.html">Início</a>', nome_pagina], extra="top-short")
     corpo += leitura(blocos, [t for t, _ in secoes])
-    return documento(f"{nome_pagina} | {NOME}", descricao, corpo, classe="inner")
+    # Texto provisório (TODO jurídico): fora da busca até a revisão. Veja docs/seo.md.
+    return documento(f"{nome_pagina} | {NOME}", descricao, corpo, arquivo, classe="inner", indexar=False)
+
+
+def nao_encontrada():
+    """404.html: sem ela o Cloudflare Pages responde a home para qualquer endereço (duplicata).
+    Caminhos começam em "/" porque a página aparece em qualquer profundidade."""
+    corpo = topo(["Página não", "encontrada."], "Erro 404", ['<a href="/index.html">Início</a>', "Erro 404"],
+                 "O endereço pode ter mudado. Volte ao início ou escolha um guia.", root="/", extra="top-short",
+                 acoes=botao("Ir para o início", "/index.html", "btn-light")
+                 + '<a class="text-link" href="/conteudos/index.html">Ver os guias</a>')
+    return documento(f"Página não encontrada | {NOME}", "Página não encontrada.", corpo, "404.html", "/",
+                     classe="inner", indexar=False)

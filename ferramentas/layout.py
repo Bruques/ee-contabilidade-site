@@ -1,5 +1,65 @@
 """Peças comuns a todas as páginas: ícones, cabeçalho, rodapé e <head>."""
 import html
+import json
+import re
+from pathlib import Path
+from urllib.parse import quote
+
+# Domínio definitivo (sem www). Canônicas, sitemap e dados estruturados saem daqui. Veja docs/seo.md.
+DOMINIO = "https://eecontabil.com.br"
+NOME_SITE = "E&E Contabilidade"
+CIDADES = ("Bom Repouso", "Bueno Brandão")
+IMAGEM_PADRAO = "imagens/web/hero.jpg"
+
+
+def _config_do_site():
+    """Contatos públicos, lidos do CONFIG de assets/js/site.js (fonte única) para saírem já no HTML."""
+    js = (Path(__file__).resolve().parent.parent / "assets/js/site.js").read_text(encoding="utf-8")
+    bloco = js[js.index("const CONFIG = {"):js.index("\n};")]
+    return dict(re.findall(r'^\s*(\w+):\s*"([^"]*)"', bloco, re.M))
+
+
+CONFIG = _config_do_site()
+CONTATOS = {
+    "whatsapp": (f'https://wa.me/{CONFIG["whatsapp"]}?text={quote(CONFIG["mensagemWhatsapp"], safe="")}'
+                 if CONFIG.get("whatsapp") else ""),
+    "telefone": ("tel:" + re.sub(r"[^+\d]", "", CONFIG["telefone"])) if CONFIG.get("telefone") else "",
+    "email": ("mailto:" + CONFIG["email"]) if CONFIG.get("email") else "",
+    "instagram": CONFIG.get("instagram", ""),
+}
+
+
+def telefone_visivel():
+    d = re.sub(r"\D", "", CONFIG.get("telefone", ""))
+    d = d[2:] if len(d) > 11 and d.startswith("55") else d
+    return f"({d[:2]}) {d[2:-4]}-{d[-4:]}" if d else ""
+
+
+def url(caminho):
+    """URL canônica de um arquivo gerado: sem index.html e sem .html (é como o Cloudflare Pages serve)."""
+    caminho = re.sub(r"(^|/)index\.html$", r"\1", caminho)
+    return f"{DOMINIO}/{re.sub(r'[.]html$', '', caminho)}"
+
+
+def ld_json(dados):
+    return ('<script type="application/ld+json">'
+            + json.dumps(dados, ensure_ascii=False).replace("<", "\\u003c") + "</script>")
+
+
+def trilha_ld(itens):
+    """BreadcrumbList com os mesmos nomes da trilha visível. itens: [(nome, arquivo)]."""
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": n, "name": nome, "item": url(arquivo)}
+        for n, (nome, arquivo) in enumerate(itens, 1)]}
+
+
+def _contato(chave):
+    """Atributos de um link de contato: com destino já no HTML quando o dado existe; senão, escondido."""
+    destino = CONTATOS[chave]
+    if not destino:
+        return "hidden"
+    nova_aba = ' target="_blank" rel="noopener"' if destino.startswith("http") else ""
+    return f'href="{esc(destino)}"{nova_aba}'
 
 # ---------------------------------------------------------------- ícones
 ICONES = {
@@ -141,20 +201,31 @@ def rodape(root="", home=False):
 </footer>'''
 
 
-def documento(titulo_pagina, descricao, corpo, root="", home=False, atual="", classe="", ld="", scripts=""):
-    dados = f'<script type="application/ld+json">{ld}</script>' if ld else ""
-    return f'''<!doctype html>
+def documento(titulo_pagina, descricao, corpo, caminho, root="", home=False, atual="", classe="", ld=(),
+              scripts="", indexar=True, tipo="website", imagem=IMAGEM_PADRAO):
+    """`caminho` é o arquivo gerado (ex.: "conteudos/index.html"); `ld` é uma lista de dicionários schema.org."""
+    dados = "".join(ld_json(d) for d in ld)
+    if indexar:
+        seo = (f'<link rel="canonical" href="{url(caminho)}">\n'
+               f'<meta property="og:url" content="{url(caminho)}">')
+    else:
+        seo = '<meta name="robots" content="noindex, follow">'
+    flutuante = (f'<a class="wa-float" data-wa {_contato("whatsapp")} aria-label="Falar pelo WhatsApp">{WA}</a>')
+    pagina = f'''<!doctype html>
 <html lang="pt-BR" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(titulo_pagina)}</title>
 <meta name="description" content="{esc(descricao)}">
-<meta property="og:type" content="website">
+{seo}
+<meta property="og:site_name" content="{esc(NOME_SITE)}">
+<meta property="og:type" content="{tipo}">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="{esc(titulo_pagina)}">
 <meta property="og:description" content="{esc(descricao)}">
-<meta property="og:image" content="{root}imagens/web/hero.jpg">
+<meta property="og:image" content="{DOMINIO}/{imagem}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#10231d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -172,7 +243,7 @@ def documento(titulo_pagina, descricao, corpo, root="", home=False, atual="", cl
 </main>
 
 {rodape(root, home)}
-<a class="wa-float" hidden data-wa href="{link("#contato", root, home)}" aria-label="Falar pelo WhatsApp">{WA}</a>
+{flutuante}
 <script src="{root}assets/vendor/gsap.min.js"></script>
 <script src="{root}assets/js/site.js"></script>
 <script src="{root}assets/js/motion.js"></script>
@@ -181,3 +252,6 @@ def documento(titulo_pagina, descricao, corpo, root="", home=False, atual="", cl
 </body>
 </html>
 '''
+    # Links internos apontam para a pasta ("./", "conteudos/"), nunca para index.html (URL duplicada).
+    return re.sub(r'href="(/?(?:[\w.-]+/)*)index\.html([?#][^"]*)?"',
+                  lambda m: f'href="{m[1] or "./"}{m[2] or ""}"', pagina)

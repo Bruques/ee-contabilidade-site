@@ -11,13 +11,13 @@ indicação. Publicado pelo GitHub Pages a partir da `main`: https://bruques.git
 
 **Documentação detalhada em `docs/`:** `arquitetura.md` (mapa geral e estado atual), `supabase.md`
 (banco, segurança, testes), `infra-dominio.md` (domínio, DNS, hospedagem, o que NÃO quebrar) e
-`painel.md` (painel da equipe) e `revisao-programa-indicacao.md` (decisões pendentes das donas).
+`seo.md` (busca, canônicas, passos pós-publicação), `painel.md` (painel da equipe) e `revisao-programa-indicacao.md` (decisões pendentes das donas).
 
 **Este repositório é público e o que está na `main` vai para o ar.** Não coloque aqui dados de
 clientes, senhas, chaves ou informações internas.
 
 ## Regra mais importante: páginas geradas
-`index.html`, `privacidade.html`, `termos.html`, `indique-e-ganhe.html` e tudo em `conteudos/` são **gerados**.
+`index.html`, `privacidade.html`, `termos.html`, `indique-e-ganhe.html` `404.html`, `sitemap.xml`, `robots.txt`, `_headers` e tudo em `conteudos/` são **gerados**.
 Não edite esses HTML à mão: a próxima geração apaga a mudança. Edite o gerador e rode, na raiz:
 
     python3 ferramentas/gerar_paginas.py
@@ -80,6 +80,7 @@ do Supabase desligado; nome e Pix de quem já existe nunca são sobrescritos por
 | Script do formulário (sem rede) | `node ferramentas/testes/form_indicacao.test.js` |
 | Segurança e validações do banco (rede) | `bash supabase/testar.sh` (`--gravar` grava 1 linha de teste; apague depois) |
 | Camada de dados do painel (sem rede) | `node ferramentas/testes/dados_painel.test.js` |
+| SEO do HTML gerado (sem rede) | `python3 ferramentas/testes/seo.test.py` |
 | Painel inteiro num Chrome, banco falso | `node ferramentas/testes/painel_e2e.js` (precisa de Node 22+ e Chrome) |
 
 Rode os testes ao mexer em `indicacao.js`, `indicacao.py`, `dados.js`, `painel.js` ou `schema.sql`.
