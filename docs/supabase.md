@@ -52,8 +52,15 @@ Etapas: `novo` (A contatar), `reuniao`, `contato` (Em negociação), `fechou` (A
 
 - É um login único e compartilhado (e-mail e senha), criado em **Authentication → Users**.
 - Para trocar a senha ou criar outro usuário: mesma tela. Marque "Auto Confirm User" ao criar.
-- O painel (`programa-indicacao/`) deve usar `supabase.auth.signInWithPassword` com a chave pública.
-  Depois de logado, as chamadas usam o token do usuário e passam pela política `equipe_total`.
+- O painel (`programa-indicacao/dados.js`) entra por `POST /auth/v1/token?grant_type=password` com a
+  chave pública, guarda o token no navegador e o renova sozinho. Depois de logado, as chamadas usam o
+  token do usuário e passam pela política `equipe_total`. Detalhes em `docs/painel.md`.
+
+## Mudanças no schema já aplicadas
+
+- **09/12/2026, telefone opcional:** `pessoas.fone` e `indicacoes.fone` passaram a aceitar `''` (o painel
+  permite cadastrar sem telefone). Quem já rodou o schema antes desta data precisa **rodar o arquivo de
+  novo** (é seguro) para o painel conseguir criar pessoas sem telefone.
 
 ## Testar
 

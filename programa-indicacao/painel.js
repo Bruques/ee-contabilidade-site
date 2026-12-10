@@ -1,4 +1,9 @@
-/* Painel Indique e Ganhe. Recompensa = valor integral do 1º honorário pago pelo indicado. */
+/* Painel Indique e Ganhe. Recompensa = valor integral do 1º honorário pago pelo indicado.
+ *
+ * Os dados ficam no Supabase (veja docs/painel.md e docs/supabase.md). Este arquivo cuida da tela;
+ * login, leitura e gravação estão em dados.js. Fluxo de uma alteração:
+ *   1. o código muda objetos de `S` (memória)  2. chama fim()/salva()  3. dados.js grava só o que mudou.
+ * Linhas novas nascem com id negativo (idTemp) e ganham o id real do banco ao gravar. */
 const KEY = "ee-indique-ganhe-v2", KEY_ANTIGA = "ee-indique-ganhe-demo-v1";
 
 const COMERCIAL = { novo: "A contatar", reuniao: "Reunião marcada", contato: "Em negociação" };
@@ -50,6 +55,7 @@ function normaliza(d) {
     proximo: txt(i.proximo), etapaAnterior: comercial(i.etapaAnterior) ? i.etapaAnterior : "",
     antesDaReuniao: i.antesDaReuniao === "contato" ? "contato" : "novo",
     previsto: data(i.previsto), forma: txt(i.forma), combinado: num(i.combinado), valor: num(i.valor),
+    origem: i.origem === "site" ? "site" : "painel", repetida: i.repetida === true, aceiteTerceiro: i.aceiteTerceiro === true,
   }));
   S.seq = Math.max(0, ...S.pessoas.map(p => p.id), ...S.ind.map(i => i.id));
   return S;
@@ -67,22 +73,52 @@ function migra(a) {
   });
 }
 
-function carrega() {
+/* Dados da versão anterior do painel (guardados no navegador). Só são lidos para oferecer a importação. */
+function dadosLocais() {
   try {
     const atual = localStorage.getItem(KEY);
     if (atual) return normaliza(JSON.parse(atual));
     const antiga = localStorage.getItem(KEY_ANTIGA);
     if (antiga) return migra(JSON.parse(antiga));
-  } catch (e) { console.warn("Não foi possível ler os dados salvos", e); }
-  return vazio();
+  } catch (e) { console.warn("Não foi possível ler os dados antigos", e); }
+  return null;
 }
 
-let S = carrega();
-let dadosAntesDoExemplo = null;
+/* ---------- estado e gravação ---------- */
+const CFG = window.EE_SUPABASE || {};
+const DB = EEDados.criar({ url: CFG.url, chave: CFG.chave, storage: localStorage });
+let S = vazio();
+let instantaneo = null;          // como estava no banco na última leitura/gravação (para saber o que mudou)
+let dadosAntesDoExemplo = null;  // durante a demonstração nada vai ao banco
+let atualizadoEm = null;
+let gravando = 0;
+let temp = 0;
+const idTemp = () => --temp;     // ids negativos: o banco troca pelo real ao gravar
+
+let fila = Promise.resolve();
 function salva() {
-  if (dadosAntesDoExemplo) return;
-  try { localStorage.setItem(KEY, JSON.stringify(S)); }
-  catch (e) { toast("Atenção: o navegador não salvou os dados"); }
+  if (dadosAntesDoExemplo) return Promise.resolve();
+  const p = fila.catch(() => {}).then(async () => {
+    gravando++;
+    try { instantaneo = await DB.sincronizar(S, instantaneo); } finally { gravando--; }
+  });
+  fila = p;
+  return p;
+}
+async function recarrega() {
+  S = normaliza(await DB.carregar());
+  instantaneo = EEDados.instantaneo(S);
+  atualizadoEm = new Date();
+}
+const hora = d => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const mensagemDeErro = e => /check constraint|violates/i.test(e.message) ? "algum campo está fora do permitido (por exemplo, nome com menos de 2 letras)"
+  : /fetch|network|failed/i.test(e.message) ? "sem conexão com o banco" : e.message;
+/* Falhou ao gravar: mostra a verdade do banco para ninguém trabalhar em cima de dado que não foi salvo. */
+async function falhaAoGravar(e) {
+  if (e.status === 401) return mostraLogin("Sua sessão expirou. Entre de novo.");
+  try { await recarrega(); } catch { /* sem rede: mantém a tela */ }
+  modal.close(); desenha();
+  toast(`Não foi possível salvar: ${mensagemDeErro(e)}. Confira os dados na tela.`);
 }
 
 const pessoa = id => S.pessoas.find(p => p.id === id) || { id: 0, nome: "?", fone: "", pix: "" };
@@ -138,6 +174,8 @@ const PROXIMO = {
   fechou: ["avancar", "Registrar 1º honorário recebido"],
   pagar: ["avancar", "Registrar recompensa paga"],
 };
+/* Selos de origem: indicações vindas do formulário do site e telefones que já tinham indicação aberta. */
+const marcas = i => `${i.origem === "site" ? ' <span class="tag t-site">Pelo site</span>' : ""}${i.repetida ? ' <span class="tag t-repetida" title="Já havia uma indicação aberta com este telefone">Telefone já indicado</span>' : ""}`;
 const botao = (i, acao, rotulo, estilo = "") => `<button type="button" class="btn ${estilo}" data-act="${acao}" data-id="${i.id}">${rotulo}</button>`;
 const botaoProximo = i => PROXIMO[i.etapa] ? botao(i, ...PROXIMO[i.etapa], "forte") : "";
 const abrir = i => `<button type="button" class="link" data-act="ver" data-id="${i.id}">${esc(i.nome)}</button>`;
@@ -185,7 +223,7 @@ function listaComercial() {
   const abertas = S.ind.filter(i => comercial(i.etapa)).sort((a, b) => b.dIndicada.localeCompare(a.dIndicada) || b.id - a.id);
   return `<section class="card lista-painel" aria-labelledby="titulo-comercial">
     <h3 id="titulo-comercial">Indicações em andamento <span class="conta">${abertas.length}</span></h3>
-    ${abertas.map(i => `<div class="item"><div><div>${abrir(i)} ${tag(i)}</div>
+    ${abertas.map(i => `<div class="item"><div><div>${abrir(i)} ${tag(i)}${marcas(i)}</div>
       <p>Indicado por ${nomePessoa(pessoa(i.pessoa))}${i.dRetorno ? ` · Retorno em ${dt(i.dRetorno)}` : ""}${i.etapa === "reuniao" && i.dReuniao ? ` · Reunião em ${dt(i.dReuniao)}` : ""}</p>
       ${i.proximo ? `<p>${esc(i.proximo)}</p>` : ""}
     </div><div class="acoes">${botao(i, "avancar", "Registrar contrato fechado")}</div></div>`).join("") || '<p class="sub">Nenhuma indicação em contato ou negociação.</p>'}
@@ -202,11 +240,12 @@ function resumoPagas() {
 function telaInicio() {
   const abertura = `<div class="abertura">
     <h2>Visão geral</h2>
-    <p class="sub"><strong>Versão local.</strong> Os registros ficam neste navegador.</p>
+    <p class="sub">Dados compartilhados com a equipe${atualizadoEm ? ` · atualizado às ${hora(atualizadoEm)}` : ""} <button type="button" class="link" data-act="atualizar">Atualizar</button></p>
   </div>`;
   if (!S.ind.length) return abertura + `<section class="card primeiro">
     <h3>Como funciona o Indique e Ganhe</h3>
     <p>Quando o cliente indicado paga o primeiro honorário, quem indicou recebe o mesmo valor. Se o cliente pagar <strong>R$ 1.000</strong>, a recompensa será de <strong>R$ 1.000</strong>.</p>
+    <p class="sub">As indicações enviadas pelo site aparecem aqui sozinhas, como "A contatar".</p>
     <div class="acoes"><button class="btn forte" data-act="nova">Registrar a primeira indicação</button><button class="btn" data-act="exemplo">Ver com dados de exemplo</button></div>
   </section>`;
   return abertura + filaRecompensas() + filaHonorarios() + listaComercial() + resumoPagas();
@@ -284,14 +323,26 @@ function telaPessoas() {
 }
 
 function telaAjustes() {
-  if (S.exemplo) return `<section class="card"><h2>Cópia de segurança</h2>
-    <p class="sub">Saia da demonstração para acessar as cópias de segurança dos registros locais.</p></section>`;
-  return `<section class="card"><h2>Cópia de segurança</h2><p class="sub">Os dados existem só neste navegador. Baixe uma cópia com frequência. Ela também serve para levar os dados a outro computador.</p>
-      <div class="rodape" style="justify-content:flex-start">
+  if (S.exemplo) return `<section class="card"><h2>Ajustes</h2>
+    <p class="sub">Saia da demonstração para acessar cópia de segurança, importação e limpeza dos dados reais.</p></section>`;
+  const local = dadosLocais();
+  const temLocal = local && !local.exemplo && local.ind.length;
+  const antigas = S.ind.filter(i => i.etapa === "perdida" && (i.dPerdida || i.dIndicada) < somaDias(hoje(), -365)).length;
+  const lado = `style="justify-content:flex-start"`;
+  return `<section class="card"><h2>Cópia de segurança</h2>
+      <p class="sub">Os dados ficam no banco da E&amp;E, compartilhados pela equipe. O plano gratuito do banco não faz backup sozinho: baixe uma cópia de vez em quando.</p>
+      <div class="rodape" ${lado}>
         <button class="btn forte" data-act="backup">Baixar cópia</button>
-        <label class="btn" style="margin:0">Restaurar de um arquivo<input type="file" id="restaurar" accept="application/json,.json" hidden></label>
-        <button class="btn perigo" data-act="apagar">Apagar tudo</button>
-      </div></section>`;
+        <label class="btn" style="margin:0">Importar de um arquivo<input type="file" id="importar" accept="application/json,.json" hidden></label>
+      </div></section>
+    ${temLocal ? `<section class="card"><h2>Dados antigos deste navegador</h2>
+      <p class="sub">Este computador guarda ${plural(local.ind.length, "indicação", "indicações")} da versão anterior do painel, que salvava só no navegador. Importe para o banco para a equipe ver.</p>
+      <div class="rodape" ${lado}><button class="btn forte" data-act="importar-local">Importar para o banco</button></div></section>` : ""}
+    <section class="card"><h2>Privacidade (LGPD)</h2>
+      <p class="sub">Para atender um pedido de exclusão, abra a pessoa em "Quem indica" e use "Excluir cadastro", ou abra a indicação e use "Excluir". Indicações "Não fechou" com mais de 12 meses devem ser apagadas${antigas ? `: há ${plural(antigas, "pendente", "pendentes")}` : ", e hoje não há nenhuma pendente"}.</p>
+      <div class="rodape" ${lado}><button class="btn" data-act="limpar-antigas">Apagar dados com mais de 12 meses</button></div></section>
+    <section class="card"><h2>Sessão</h2><p class="sub">Você entrou como ${esc(DB.email() || "equipe")}.</p>
+      <div class="rodape" ${lado}><button class="btn" data-act="sair">Sair</button></div></section>`;
 }
 
 const TELAS = { inicio: telaInicio, indicacoes: telaIndicacoes, pessoas: telaPessoas, ajustes: telaAjustes };
@@ -301,9 +352,11 @@ function desenha() {
   const t = telaAtual();
   $("#view").innerHTML = (S.exemplo ? `<p class="aviso"><b>Dados de exemplo.</b> <button class="link" data-act="sair-exemplo">Sair da demonstração</button></p>` : "") + TELAS[t]();
   const n = de("pagar").filter(i => !i.previsto || i.previsto <= hoje()).length;
+  const novas = de("novo").length;
   document.querySelectorAll("#nav a").forEach(a => {
     const alvo = a.hash.slice(1);
     alvo === t ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    if (alvo === "indicacoes") a.innerHTML = `Indicações${novas ? `<span class="n" aria-label="${plural(novas, "indicação", "indicações")} a contatar">${novas}</span>` : ""}`;
     if (alvo === "inicio") a.innerHTML = `Visão geral${n ? `<span class="n" aria-label="${plural(n, "recompensa", "recompensas")} sem prazo, para hoje ou em atraso">${n}</span>` : ""}`;
   });
 }
@@ -313,12 +366,16 @@ const modal = $("#modal");
 function janela(titulo, corpo, aoEnviar) {
   modal.setAttribute("aria-labelledby", "titulo-modal");
   modal.innerHTML = `<form class="caixa"><header><h2 id="titulo-modal">${titulo}</h2><button type="button" class="btn" data-act="fechar">Fechar</button></header>${corpo}<p class="erro" role="alert"></p></form>`;
-  $("form", modal).onsubmit = e => {
+  $("form", modal).onsubmit = async e => {
     e.preventDefault();
     if (!aoEnviar) return;
     const f = Object.fromEntries(new FormData(e.target));
-    const erro = aoEnviar(f);
-    if (erro) $(".erro", modal).textContent = erro;
+    const botao = e.submitter;
+    if (botao) botao.disabled = true;      // evita enviar duas vezes
+    try {
+      const erro = await aoEnviar(f);
+      if (erro) $(".erro", modal).textContent = erro;
+    } finally { if (botao) botao.disabled = false; }
   };
   if (!modal.open) modal.showModal();
 }
@@ -327,7 +384,11 @@ const campoData = (nome, rotulo, valor, { min = "", max = "", obrigatorio = fals
   campo(nome, rotulo, valor, `type="date"${min ? ` min="${esc(min)}"` : ""}${max ? ` max="${esc(max)}"` : ""}${obrigatorio ? " required" : ""}`);
 const escolha = (nome, rotulo, lista, atual, cls = "") => `<div class="${cls}"><label for="m-${nome}">${rotulo}</label><select id="m-${nome}" name="${nome}">${opcoes(lista.map(x => [x, x || "—"]), atual)}</select></div>`;
 const enviar = rotulo => `<div class="rodape"><button class="btn forte">${rotulo}</button></div>`;
-const fim = texto => { salva(); modal.close(); desenha(); toast(texto); };
+/* Grava e, só se deu certo, fecha a janela. Devolve uma promessa (use `return fim(...)` nos formulários). */
+const fim = async texto => {
+  try { await salva(); } catch (e) { return falhaAoGravar(e); }
+  modal.close(); desenha(); toast(texto);
+};
 
 function formIndicacao(i) {
   const p = i ? pessoa(i.pessoa) : null;
@@ -354,14 +415,14 @@ function formIndicacao(i) {
     if (i) Object.assign(i, dados);
     else {
       let quem = S.pessoas.find(x => plano(x.nome) === plano(f.quem));
-      if (!quem) { quem = { id: ++S.seq, nome: f.quem.trim(), fone: "", pix: "", cliente: false }; S.pessoas.push(quem); }
+      if (!quem) { quem = { id: idTemp(), nome: f.quem.trim(), fone: "", pix: "", cliente: false }; S.pessoas.push(quem); }
       quem.fone = f.quemFone.trim() || quem.fone;
       quem.pix = f.pix.trim() || quem.pix;
       quem.cliente = quem.cliente || f.cliente === "on";
-      S.ind.push({ id: ++S.seq, pessoa: quem.id, etapa: "novo", dFechou: "", dRecebido: "", dPago: "", dPerdida: "",
+      S.ind.push({ id: idTemp(), pessoa: quem.id, etapa: "novo", dFechou: "", dRecebido: "", dPago: "", dPerdida: "",
         dReuniao: "", dReuniaoRealizada: "", dRetorno: "", proximo: "", etapaAnterior: "", previsto: "", forma: "", valor: null, ...dados });
     }
-    fim(i ? "Alterações salvas" : "Indicação registrada");
+    return fim(i ? "Alterações salvas" : "Indicação registrada");
   });
 }
 
@@ -379,7 +440,7 @@ function formReuniao(i, realizada = false) {
       Object.assign(i, { etapa: "reuniao", dReuniao: f.data });
     }
     i.proximo = f.proximo.trim();
-    fim(realizada ? "Reunião registrada. Indicação em negociação." : "Reunião marcada.");
+    return fim(realizada ? "Reunião registrada. Indicação em negociação." : "Reunião marcada.");
   });
 }
 
@@ -391,7 +452,7 @@ function formRetorno(i, iniciar = false) {
     </div>${enviar(iniciar ? "Iniciar negociação" : "Salvar próximo retorno")}`, f => {
     if (iniciar) i.etapa = "contato";
     Object.assign(i, { dRetorno: f.retorno, proximo: f.proximo.trim() });
-    fim(iniciar ? "Indicação em negociação." : "Próximo retorno atualizado.");
+    return fim(iniciar ? "Indicação em negociação." : "Próximo retorno atualizado.");
   });
 }
 
@@ -401,7 +462,7 @@ function formAvancar(i) {
   if (comercial(i.etapa)) janela(`Registrar contrato fechado`, `<p class="sub">${esc(i.nome)}</p><div class="campos">${data("Data do fechamento", i.dReuniaoRealizada || i.dIndicada)}
     ${campo("combinado", "Honorário combinado (se já souber)", campoValor(i.combinado), `inputmode="decimal"`)}</div>${enviar("Registrar contrato fechado")}`, f => {
     Object.assign(i, { etapaAnterior: i.etapa, etapa: "fechou", dFechou: f.data, combinado: dinheiro(f.combinado) });
-    fim("Agora é aguardar o primeiro honorário");
+    return fim("Agora é aguardar o primeiro honorário");
   });
   else if (i.etapa === "fechou") janela("Registrar primeiro honorário recebido", `<p class="sub">O valor recebido de <strong>${esc(i.nome)}</strong> será a recompensa de <strong>${esc(quem.nome)}</strong>.</p><div class="campos">
     ${campo("valor", "Valor recebido (R$)", "", `inputmode="decimal" required`)}${data("Data do recebimento", i.dFechou || i.dIndicada)}
@@ -412,8 +473,9 @@ function formAvancar(i) {
     if (!valor) return "Informe o valor recebido.";
     if (f.previsto && f.previsto < f.data) return "O prazo da recompensa deve ser igual ou posterior ao recebimento.";
     Object.assign(i, { etapa: "pagar", valor, dRecebido: f.data, previsto: f.previsto });
-    fim(`Recompensa de ${brl(valor)} a pagar a ${quem.nome}.`);
-    if (telaAtual() === "inicio") $(`#recompensa-${i.id}`).focus();
+    return fim(`Recompensa de ${brl(valor)} a pagar a ${quem.nome}.`).then(() => {
+      if (telaAtual() === "inicio") $(`#recompensa-${i.id}`)?.focus();
+    });
   });
   else if (i.etapa === "pagar") janela("Registrar recompensa paga", `<dl class="dados resumo-pagamento">
     <dt>Quem indicou</dt><dd>${esc(quem.nome)}</dd><dt>Cliente indicado</dt><dd>${esc(i.nome)}</dd>
@@ -422,8 +484,9 @@ function formAvancar(i) {
     ${escolha("forma", "Forma de pagamento", ["", ...FORMAS], "")}${data("Data do pagamento", i.dRecebido)}</div>${enviar("Salvar registro")}`, f => {
     if (!f.forma) return "Escolha como a recompensa foi paga.";
     Object.assign(i, { etapa: "pago", forma: f.forma, dPago: f.data });
-    fim("Pagamento da recompensa registrado.");
-    if (telaAtual() === "inicio") $("#titulo-recompensas").focus();
+    return fim("Pagamento da recompensa registrado.").then(() => {
+      if (telaAtual() === "inicio") $("#titulo-recompensas")?.focus();
+    });
   });
 }
 
@@ -439,7 +502,7 @@ function formPrazo(i) {
     ${campoData("previsto", "Prazo para pagar a recompensa (opcional)", i.previsto, { min: i.dRecebido })}
     ${enviar("Salvar prazo")}`, f => {
     i.previsto = f.previsto;
-    fim("Prazo da recompensa atualizado.");
+    return fim("Prazo da recompensa atualizado.");
   });
 }
 
@@ -453,11 +516,12 @@ function verIndicacao(i) {
     + (i.etapa === "perdida" ? passo("Não fechou", i.dPerdida, true)
       : passo("Contrato fechado", i.dFechou, !comercial(i.etapa))
         + passo("1º honorário recebido", i.dRecebido, ["pagar", "pago"].includes(i.etapa)) + passo("Recompensa paga", i.dPago, i.etapa === "pago"));
-  janela(esc(i.nome), `<p>${tag(i)}</p><ol class="passos">${passos}</ol><dl class="dados">
+  janela(esc(i.nome), `<p>${tag(i)}${marcas(i)}</p><ol class="passos">${passos}</ol><dl class="dados">
     ${linha("Quem indicou", nomePessoa(p))}${linha("Telefone do indicado", esc(i.fone))}${linha("Serviço", esc(i.servico))}
     ${linha("Honorário combinado", i.combinado && brl(i.combinado))}${linha("Recompensa", i.valor && brl(i.valor))}
     ${linha("Próximo retorno", comercial(i.etapa) && i.dRetorno && dt(i.dRetorno))}${linha("Próxima ação", comercial(i.etapa) && esc(i.proximo))}
-    ${linha("Pagar até", i.etapa === "pagar" && i.previsto && dt(i.previsto))}${linha("Forma de pagamento", esc(i.forma))}${linha("Observação", esc(i.obs))}</dl>
+    ${linha("Pagar até", i.etapa === "pagar" && i.previsto && dt(i.previsto))}${linha("Forma de pagamento", esc(i.forma))}${linha("Observação", esc(i.obs))}
+    ${linha("Origem", i.origem === "site" ? "Enviada pelo site. Quem indicou declarou ter a autorização da pessoa indicada." : "")}${linha("Atenção", i.repetida ? "Já havia uma indicação aberta com este telefone. Vale a primeira registrada." : "")}</dl>
     <div class="rodape">
       <button type="button" class="btn perigo esq" data-act="excluir" data-id="${i.id}">Excluir</button>
       <button type="button" class="btn" data-act="editar" data-id="${i.id}">Editar</button>
@@ -479,13 +543,13 @@ function verPessoa(p) {
   janela(esc(p.nome), `<p class="sub">${plural(r.l.length, "indicação", "indicações")} · a receber ${brl(r.aReceber)} · já recebeu ${brl(r.recebido)}</p>
     <div class="campos">${campo("nome", "Nome", p.nome, "", "inteiro")}${campo("fone", "WhatsApp", p.fone, `type="tel"`)}${campo("pix", "Chave Pix", p.pix)}
     <div class="inteiro"><label><input type="checkbox" name="cliente"${p.cliente ? " checked" : ""}>É cliente da E&E</label></div></div>
-    ${enviar("Salvar dados")}
+    <div class="rodape"><button type="button" class="btn perigo esq" data-act="excluir-pessoa" data-id="${p.id}">Excluir cadastro</button><button class="btn forte">Salvar dados</button></div>
     <h3 style="margin-top:18px">Histórico</h3>${r.l.map(i => `<div class="item"><div>${abrir(i)}<p>${dt(i.dIndicada)}${i.valor ? ` · ${brl(i.valor)}` : ""}</p></div><div>${tag(i)}</div></div>`).join("") || `<p class="vazio">Sem indicações.</p>`}`, f => {
     const nome = f.nome.trim();
     if (!nome) return "Informe o nome.";
     if (S.pessoas.some(x => x.id !== p.id && plano(x.nome) === plano(nome))) return "Já existe outra pessoa com esse nome.";
     Object.assign(p, { nome, fone: f.fone.trim(), pix: f.pix.trim(), cliente: f.cliente === "on" });
-    fim("Dados salvos");
+    return fim("Dados salvos");
   });
 }
 
@@ -535,11 +599,13 @@ const ACOES = {
     Object.assign(i, { etapa: i.antesDaReuniao || "novo", dReuniao: "" });
     fim("Reunião cancelada.");
   },
-  desfazer: id => {
+  desfazer: async id => {
     const i = indicacao(id);
     if (i.etapa === "pago" && !confirm("Remover o registro de pagamento? A recompensa voltará à fila.")) return;
     if (i.etapa === "pagar" && !confirm("Remover o registro do honorário recebido? A recompensa sairá da fila.")) return;
-    desfaz(i); salva(); desenha(); verIndicacao(i);
+    desfaz(i);
+    try { await salva(); } catch (e) { return falhaAoGravar(e); }
+    desenha(); verIndicacao(i);
   },
   perdida: id => { const i = indicacao(id); if (!confirm(`Marcar ${i.nome} como "não fechou"?`)) return; Object.assign(i, { etapaAnterior: i.etapa, etapa: "perdida", dPerdida: hoje() }); fim("Indicação arquivada"); },
   excluir: id => { if (!confirm("Excluir esta indicação? Não dá para desfazer.")) return; S.ind = S.ind.filter(i => i.id !== id); fim("Indicação excluída"); },
@@ -553,16 +619,64 @@ const ACOES = {
   backup: () => baixa(`copia-indique-ganhe-${hoje()}.json`, JSON.stringify(S, null, 1), "application/json"),
   exemplo: () => { if (S.ind.length || S.exemplo) return; dadosAntesDoExemplo = S; S = exemplo(); desenha(); },
   "sair-exemplo": () => {
-    if (dadosAntesDoExemplo) {
-      S = dadosAntesDoExemplo; dadosAntesDoExemplo = null;
-    } else {
-      if (!confirm("Apagar a demonstração salva neste navegador e os registros feitos junto dela?")) return;
-      S = vazio(); salva();
-    }
+    if (dadosAntesDoExemplo) { S = dadosAntesDoExemplo; dadosAntesDoExemplo = null; }
     desenha();
+    ACOES.atualizar(true);
   },
-  apagar: () => { if (!confirm("Apagar todos os dados deste navegador? Baixe uma cópia antes.")) return; S = vazio(); salva(); desenha(); toast("Dados apagados"); },
+  atualizar: async silencioso => {
+    if (dadosAntesDoExemplo) return toast("Saia da demonstração antes de atualizar.");
+    modal.close();
+    try {
+      await fila.catch(() => {});
+      await recarrega();
+      if (document.body.dataset.estado !== "logado") mostraApp(); else desenha();
+      if (silencioso !== true) toast("Dados atualizados");
+    } catch (e) {
+      if (e.status === 401) return mostraLogin("Sua sessão expirou. Entre de novo.");
+      toast(`Não foi possível atualizar: ${mensagemDeErro(e)}.`);
+    }
+  },
+  sair: async () => { await DB.sair(); S = vazio(); instantaneo = null; mostraLogin(); },
+  "excluir-pessoa": id => {
+    const p = pessoa(id), n = S.ind.filter(i => i.pessoa === id).length;
+    if (!confirm(`Excluir ${p.nome} e ${plural(n, "indicação ligada", "indicações ligadas")} a ${p.nome.split(" ")[0]}? Não dá para desfazer.`)) return;
+    S.ind = S.ind.filter(i => i.pessoa !== id);
+    S.pessoas = S.pessoas.filter(x => x.id !== id);
+    fim("Cadastro excluído");
+  },
+  "importar-local": async () => {
+    const local = dadosLocais();
+    if (!local || !local.ind.length) return;
+    if (!confirm(`Importar ${plural(local.ind.length, "indicação", "indicações")} deste navegador para o banco? Se já importou antes, elas ficarão duplicadas.`)) return;
+    if (await importaDe(local, "Dados antigos importados") && confirm("Importado. Apagar os dados antigos deste navegador para não importar de novo?")) {
+      localStorage.removeItem(KEY); localStorage.removeItem(KEY_ANTIGA); desenha();
+    }
+  },
+  "limpar-antigas": async () => {
+    if (!confirm('Apagar as indicações "Não fechou" com mais de 12 meses e quem ficou sem nenhuma indicação? Não dá para desfazer.')) return;
+    try {
+      const r = await DB.limparAntigas(12);
+      await recarrega(); desenha();
+      toast(`Apagadas: ${plural(r.indicacoes_apagadas, "indicação", "indicações")} e ${plural(r.pessoas_apagadas, "pessoa", "pessoas")}.`);
+    } catch (e) { falhaAoGravar(e); }
+  },
 };
+
+/* Junta uma cópia (arquivo ou dados antigos do navegador) aos dados do banco. Reaproveita quem já existe pelo nome. */
+async function importaDe(novo, texto) {
+  const mapa = new Map();
+  for (const p of novo.pessoas) {
+    const ja = S.pessoas.find(x => plano(x.nome) === plano(p.nome));
+    if (ja) { mapa.set(p.id, ja.id); continue; }
+    const id = idTemp();
+    S.pessoas.push({ id, nome: p.nome, fone: p.fone, pix: p.pix, cliente: p.cliente });
+    mapa.set(p.id, id);
+  }
+  for (const i of novo.ind) if (mapa.has(i.pessoa)) S.ind.push({ ...i, id: idTemp(), pessoa: mapa.get(i.pessoa), origem: "painel", repetida: false, aceiteTerceiro: false });
+  try { await salva(); } catch (e) { await falhaAoGravar(e); return false; }
+  desenha(); toast(texto);
+  return true;
+}
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]");
   if (el && Object.hasOwn(ACOES, el.dataset.act)) ACOES[el.dataset.act](Number(el.dataset.id), el);
@@ -575,18 +689,62 @@ document.addEventListener("input", e => {
   $("#resultado").innerHTML = telaAtual() === "pessoas" ? resultadoPessoas() : resultadoIndicacoes();
 });
 document.addEventListener("change", e => {
-  if (e.target.id === "restaurar" && e.target.files[0]) {
-    e.target.files[0].text().then(t => {
+  if (e.target.id === "importar" && e.target.files[0]) {
+    const input = e.target;
+    input.files[0].text().then(t => {
       const novo = normaliza(JSON.parse(t));
-      if (!confirm(`Substituir os dados atuais pela cópia com ${plural(novo.ind.length, "indicação", "indicações")}?`)) return;
-      S = novo; salva(); desenha(); toast("Cópia restaurada");
+      input.value = "";
+      if (!confirm(`Importar ${plural(novo.ind.length, "indicação", "indicações")} do arquivo para o banco? Elas serão ADICIONADAS às que já existem (se importar duas vezes, ficam duplicadas).`)) return;
+      return importaDe(novo, "Arquivo importado");
     }).catch(() => toast("Esse arquivo não é uma cópia válida"));
   }
 });
 window.addEventListener("hashchange", () => { modal.close(); desenha(); window.scrollTo(0, 0); });
-window.addEventListener("storage", e => {
-  if (e.key !== KEY) return;
-  if (dadosAntesDoExemplo) dadosAntesDoExemplo = carrega();
-  else { S = carrega(); modal.close(); desenha(); }
+
+/* ---------- login e inicialização ---------- */
+const estado = e => { document.body.dataset.estado = e; };   // "deslogado" | "logado" (o CSS esconde/mostra o painel)
+function mostraLogin(msg = "") {
+  estado("deslogado");
+  if (modal.open) modal.close();
+  $("#entrar-erro").textContent = (!CFG.url || !CFG.chave) ? "O painel ainda não está ligado ao banco de dados (veja assets/js/supabase-config.js)." : msg;
+}
+function mostraApp() { estado("logado"); desenha(); }
+async function iniciar() {
+  if (!CFG.url || !CFG.chave || !DB.temSessao()) return mostraLogin();
+  try { await recarrega(); mostraApp(); }
+  catch (e) {
+    if (e.status === 401) return mostraLogin("Sua sessão expirou. Entre de novo.");
+    estado("logado");
+    $("#view").innerHTML = `<section class="card"><h2>Não foi possível carregar os dados</h2><p class="sub">${esc(mensagemDeErro(e))}.</p>
+      <div class="rodape" style="justify-content:flex-start"><button class="btn forte" data-act="atualizar">Tentar de novo</button></div></section>`;
+  }
+}
+$("#form-entrar").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target), botao = e.submitter;
+  if (botao) botao.disabled = true;
+  $("#entrar-erro").textContent = "";
+  try {
+    await DB.entrar(f.get("email"), f.get("senha"));
+    e.target.reset();
+    await iniciar();
+  } catch (err) {
+    $("#entrar-erro").textContent = err.status === 400 ? "E-mail ou senha incorretos." : "Não foi possível entrar agora. Confira a conexão e tente de novo.";
+  } finally { if (botao) botao.disabled = false; }
 });
-desenha();
+
+/* Atualização automática (a cada minuto e ao voltar para a aba), sem atrapalhar quem está digitando ou salvando. */
+async function atualizaSilencioso() {
+  if (dadosAntesDoExemplo || gravando || modal.open || document.hidden || document.body.dataset.estado !== "logado" || !DB.temSessao()) return;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || "") && document.activeElement.closest("#view")) return;
+  try {
+    const novo = normaliza(await DB.carregar());
+    if (modal.open || gravando || dadosAntesDoExemplo) return;   // algo começou durante a leitura: descarta
+    atualizadoEm = new Date();
+    if (JSON.stringify(novo) !== JSON.stringify(S)) { S = novo; instantaneo = EEDados.instantaneo(S); desenha(); }
+  } catch (e) { if (e.status === 401) mostraLogin("Sua sessão expirou. Entre de novo."); }
+}
+setInterval(atualizaSilencioso, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) atualizaSilencioso(); });
+
+iniciar();

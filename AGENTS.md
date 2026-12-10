@@ -11,7 +11,7 @@ indicação. Publicado pelo GitHub Pages a partir da `main`: https://bruques.git
 
 **Documentação detalhada em `docs/`:** `arquitetura.md` (mapa geral e estado atual), `supabase.md`
 (banco, segurança, testes), `infra-dominio.md` (domínio, DNS, hospedagem, o que NÃO quebrar) e
-`revisao-programa-indicacao.md` (decisões pendentes das donas).
+`painel.md` (painel da equipe) e `revisao-programa-indicacao.md` (decisões pendentes das donas).
 
 **Este repositório é público e o que está na `main` vai para o ar.** Não coloque aqui dados de
 clientes, senhas, chaves ou informações internas.
@@ -60,12 +60,15 @@ O texto das regras vive em `ferramentas/regras_indicacao.py` (itens `TODO` = dec
 Ao mudar o **sentido** de uma regra, aumente `VERSAO`: o banco guarda qual versão cada pessoa aceitou.
 
 **2. Painel interno** (`programa-indicacao/`, escrito à mão, fora do gerador): `noindex` e sem link no
-site. **Hoje ainda guarda tudo no `localStorage`** (chave `ee-indique-ganhe-v2`), sem login: cada
-computador vê só os seus dados. Está **planejada** a migração para o Supabase (login único da equipe).
-Até lá, indicações do formulário público ficam no banco e **não aparecem no painel**.
-- Não mude o formato do `localStorage` sem migrar (veja `normaliza` e `migra` em `painel.js`).
+site. Dados no **Supabase**, com **login único da equipe** (tela de entrada no próprio painel). A
+indicação enviada pelo site aparece nele como "A contatar", com o selo "Pelo site". **Leia
+`docs/painel.md` antes de mexer**: ele explica como o painel grava (ids temporários, gravação só do que
+mudou, `return fim(...)` nos formulários) e o que cada arquivo faz.
+- A camada de banco é `programa-indicacao/dados.js`; as telas são `painel.js`.
 - Recompensa: valor integral do 1º honorário pago pelo indicado.
-- Ao alterar `painel.js` ou `painel.css`, aumente o `?v=` no `index.html` da pasta.
+- Ao alterar `painel.js`, `dados.js` ou `painel.css`, aumente o `?v=` no `index.html` da pasta.
+- Os dados antigos (versão que guardava no navegador, chave `ee-indique-ganhe-v2`) só são lidos para
+  oferecer "importar"; não mude `normaliza`/`migra` sem cuidado.
 
 **Regras de segurança (inegociáveis):** o visitante nunca lê nem altera tabelas, só chama
 `enviar_indicacao()`; nenhuma chave `service_role`/secret no repositório; cadastro público de usuários
@@ -76,8 +79,11 @@ do Supabase desligado; nome e Pix de quem já existe nunca são sobrescritos por
 |---|---|
 | Script do formulário (sem rede) | `node ferramentas/testes/form_indicacao.test.js` |
 | Segurança e validações do banco (rede) | `bash supabase/testar.sh` (`--gravar` grava 1 linha de teste; apague depois) |
+| Camada de dados do painel (sem rede) | `node ferramentas/testes/dados_painel.test.js` |
+| Painel inteiro num Chrome, banco falso | `node ferramentas/testes/painel_e2e.js` (precisa de Node 22+ e Chrome) |
 
-Rode os dois ao mexer em `indicacao.js`, `indicacao.py` ou `schema.sql`. Esperado: `OK` e `TUDO OK`.
+Rode os testes ao mexer em `indicacao.js`, `indicacao.py`, `dados.js`, `painel.js` ou `schema.sql`.
+Esperado: `OK` / `TUDO OK`. Os testes não cobrem o login real: confira o painel à mão depois de mudanças.
 
 ## Rodar e conferir
     python3 -m http.server 8000 --bind 127.0.0.1

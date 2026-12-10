@@ -58,6 +58,14 @@ create index if not exists indicacoes_pessoa_idx on public.indicacoes (pessoa_id
 create index if not exists indicacoes_fone_idx on public.indicacoes (fone);
 create index if not exists indicacoes_etapa_idx on public.indicacoes (etapa);
 
+-- ------------------------------------------------ ajuste (09/12/2026): telefone opcional na equipe
+-- O painel deixa cadastrar pessoas/indicados sem telefone ('' = vazio). O formulário público continua
+-- exigindo telefone válido (isso é checado dentro de enviar_indicacao). Seguro de rodar várias vezes.
+alter table public.pessoas    drop constraint if exists pessoas_fone_check;
+alter table public.pessoas    add  constraint pessoas_fone_check    check (fone = '' or fone ~ '^[0-9]{8,13}$');
+alter table public.indicacoes drop constraint if exists indicacoes_fone_check;
+alter table public.indicacoes add  constraint indicacoes_fone_check check (fone = '' or fone ~ '^[0-9]{8,13}$');
+
 -- ------------------------------------------------------- acesso (RLS e grants)
 
 alter table public.pessoas    enable row level security;

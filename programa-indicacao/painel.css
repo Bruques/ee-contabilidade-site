@@ -116,3 +116,10 @@ label{display:block;font-size:.8rem;font-weight:600;margin-bottom:4px}
   .recompensa-item .acoes{justify-content:space-between}
   .caixa{padding:16px}
 }
+
+/* Login e estado "deslogado": o painel inteiro some até a equipe entrar. */
+.entrar{max-width:420px;margin:48px auto}
+.entrar form{display:grid;gap:14px;margin-top:14px}
+body[data-estado="deslogado"] #nav,body[data-estado="deslogado"] .topo [data-act="nova"],body[data-estado="deslogado"] #view{display:none}
+body[data-estado="logado"] #entrar{display:none}
+.t-site{background:#dcebe0;color:#1d4a33} .t-repetida{background:#f6dcd7;color:var(--alerta)}
