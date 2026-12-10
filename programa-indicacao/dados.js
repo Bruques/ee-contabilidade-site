@@ -34,6 +34,17 @@
     return d;
   }
 
+  // Máscara de digitação: só números, no formato (35) 99999-9999. Aceita colar com +55.
+  function mascaraFone(v) {
+    let d = digitos(v);
+    if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+    d = d.slice(0, 11);
+    if (d.length <= 2) return d ? `(${d}` : "";
+    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  }
+
   /* ---------- tradução painel <-> banco ---------- */
   const CAMPOS_P = ["nome", "fone", "pix", "cliente"];
   const CAMPOS_I = ["pessoa", "nome", "fone", "servico", "obs", "etapa", "dIndicada", "dFechou", "dRecebido", "dPago",
@@ -194,7 +205,7 @@
     };
   }
 
-  const api = { criar, instantaneo, formataFone, digitos, foneBanco, foneValido, linhaIndicacao, linhaPessoa, doBancoIndicacao, doBancoPessoa };
+  const api = { criar, instantaneo, formataFone, mascaraFone, digitos, foneBanco, foneValido, linhaIndicacao, linhaPessoa, doBancoIndicacao, doBancoPessoa };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else raiz.EEDados = api;
 })(typeof window !== "undefined" ? window : globalThis);

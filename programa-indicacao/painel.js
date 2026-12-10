@@ -88,6 +88,8 @@ function dadosLocais() {
 const CFG = window.EE_SUPABASE || {};
 /* Telefone é OBRIGATÓRIO (10 ou 11 dígitos, com DDD): é o único meio de a equipe falar com as pessoas. */
 const foneValido = EEDados.foneValido;
+// máscara em todo campo de telefone (inclusive os das janelas, criadas depois)
+document.addEventListener("input", e => { if (e.target.matches?.("input[type=tel]")) e.target.value = EEDados.mascaraFone(e.target.value); });
 const DB = EEDados.criar({ url: CFG.url, chave: CFG.chave, storage: localStorage });
 let S = vazio();
 let instantaneo = null;          // como estava no banco na última leitura/gravação (para saber o que mudou)
@@ -397,9 +399,9 @@ function formIndicacao(i) {
   let avisado = "";
   const corpo = `<div class="campos">
     ${i ? "" : campo("quem", "Quem indicou *", "", `list="lista-pessoas" autocomplete="off"`, "inteiro") + `<datalist id="lista-pessoas">${S.pessoas.map(x => `<option value="${esc(x.nome)}">`).join("")}</datalist>
-      ${campo("quemFone", "WhatsApp de quem indicou (obrigatório se for pessoa nova)", "", `type="tel" placeholder="(35) 9…"`)}${campo("pix", "Pix de quem indicou")}
+      ${campo("quemFone", "WhatsApp de quem indicou (obrigatório se for pessoa nova)", "", `type="tel" inputmode="numeric" placeholder="(35) 99999-9999"`)}${campo("pix", "Pix de quem indicou")}
       <div class="inteiro"><label><input type="checkbox" name="cliente">Quem indicou já é cliente da E&E</label></div>`}
-    ${campo("nome", "Quem foi indicado *", i?.nome)}${campo("fone", "Telefone do indicado *", i?.fone, `type="tel" required placeholder="(35) 9…"`)}
+    ${campo("nome", "Quem foi indicado *", i?.nome)}${campo("fone", "Telefone do indicado *", i?.fone, `type="tel" inputmode="numeric" required placeholder="(35) 99999-9999"`)}
     ${escolha("servico", "Serviço de interesse", ["", ...SERVICOS], i?.servico || "")}
     ${campo("combinado", "Honorário combinado (se já souber)", campoValor(i?.combinado), `inputmode="decimal" placeholder="1.000,00"`)}
     ${campoData("dIndicada", "Data da indicação", i?.dIndicada || hoje(), { max: i?.dReuniaoRealizada || i?.dFechou || i?.dPerdida || hoje(), obrigatorio: true })}
@@ -549,7 +551,7 @@ function verIndicacao(i) {
 function verPessoa(p) {
   const r = resumoPessoa(p);
   janela(esc(p.nome), `<p class="sub">${plural(r.l.length, "indicação", "indicações")} · a receber ${brl(r.aReceber)} · já recebeu ${brl(r.recebido)}</p>
-    <div class="campos">${campo("nome", "Nome", p.nome, "", "inteiro")}${campo("fone", "WhatsApp *", p.fone, `type="tel" required`)}${campo("pix", "Chave Pix", p.pix)}
+    <div class="campos">${campo("nome", "Nome", p.nome, "", "inteiro")}${campo("fone", "WhatsApp *", p.fone, `type="tel" inputmode="numeric" required placeholder="(35) 99999-9999"`)}${campo("pix", "Chave Pix", p.pix)}
     <div class="inteiro"><label><input type="checkbox" name="cliente"${p.cliente ? " checked" : ""}>É cliente da E&E</label></div></div>
     <div class="rodape"><button type="button" class="btn perigo esq" data-act="excluir-pessoa" data-id="${p.id}">Excluir cadastro</button><button class="btn forte">Salvar dados</button></div>
     <h3 style="margin-top:18px">Histórico</h3>${r.l.map(i => `<div class="item"><div>${abrir(i)}<p>${dt(i.dIndicada)}${i.valor ? ` · ${brl(i.valor)}` : ""}</p></div><div>${tag(i)}</div></div>`).join("") || `<p class="vazio">Sem indicações.</p>`}`, f => {

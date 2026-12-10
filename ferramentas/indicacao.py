@@ -34,14 +34,14 @@ def formulario():
   <fieldset>
     <legend>Seus dados</legend>
     <div class="field"><label for="i-nome">Seu nome</label><input id="i-nome" name="nome" autocomplete="name" maxlength="120" required></div>
-    <div class="field"><label for="i-fone">Seu WhatsApp</label><input id="i-fone" name="fone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(35) 99999-9999" required></div>
+    <div class="field"><label for="i-fone">Seu WhatsApp</label><input id="i-fone" name="fone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="(35) 99999-9999" required></div>
     <div class="field"><label for="i-pix">Sua chave Pix <span>(opcional agora)</span></label><input id="i-pix" name="pix" maxlength="120" autocomplete="off">
       <small>Pode informar depois. Antes de qualquer pagamento, confirmamos a chave com você.</small></div>
   </fieldset>
   <fieldset>
     <legend>Quem você está indicando</legend>
     <div class="field"><label for="i-ind-nome">Nome da pessoa</label><input id="i-ind-nome" name="ind_nome" maxlength="120" required></div>
-    <div class="field"><label for="i-ind-fone">WhatsApp ou telefone dela</label><input id="i-ind-fone" name="ind_fone" type="tel" inputmode="tel" placeholder="(35) 99999-9999" required></div>
+    <div class="field"><label for="i-ind-fone">WhatsApp ou telefone dela</label><input id="i-ind-fone" name="ind_fone" type="tel" inputmode="numeric" placeholder="(35) 99999-9999" required></div>
     <div class="field"><label for="i-servico">Do que ela precisa? <span>(se souber)</span></label>
       <select id="i-servico" name="servico"><option value="">Não sei</option>{opcoes}</select></div>
     <div class="field"><label for="i-obs">Alguma observação? <span>(opcional)</span></label><textarea id="i-obs" name="obs" maxlength="300" rows="3"></textarea>

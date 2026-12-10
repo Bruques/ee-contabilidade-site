@@ -17,7 +17,7 @@ const dica = { hidden: false };
 const caixa = (nome) => ({ name: nome, checked: false, ouvintes: {}, addEventListener(e, f) { this.ouvintes[e] = f; } });
 const cTerceiro = caixa("aceite_terceiro"), cRegras = caixa("aceite_regras");
 const form = {
-  hidden: true, dataset: { versao: "v-teste" }, resetado: false, reportValidity: () => true,
+  hidden: true, dataset: { versao: "v-teste" }, resetado: false, reportValidity: () => true, campoTel: { value: "", ouvintes: {}, addEventListener(e, f) { this.ouvintes[e] = f; } }, querySelectorAll() { return [this.campoTel]; },
   reset() { this.resetado = true; cTerceiro.checked = false; cRegras.checked = false; },
   querySelector(s) {
     return { ".form-status": status, "button[type=submit]": botao,
@@ -36,6 +36,11 @@ const ok = { nome: "Ana", fone: "(35) 99938-1046", pix: "", ind_nome: "João", i
   aceite_regras: "on", aceite_terceiro: "on", site: "" };
 const marcar = (a, b) => { cTerceiro.checked = a; cRegras.checked = b; cTerceiro.ouvintes.change(); cRegras.ouvintes.change(); };
 const enviar = async (d) => { dados = d; chamadas = []; status.textContent = ""; await handlers.submit({ preventDefault() {} }); };
+
+// máscara de digitação do telefone
+const digita = (v) => { form.campoTel.value = v; form.campoTel.ouvintes.input(); return form.campoTel.value; };
+for (const [entra, sai] of [["35", "(35"], ["359", "(35) 9"], ["3599938", "(35) 9993-8"], ["35999381046", "(35) 99938-1046"], ["+55 35 99938-1046", "(35) 99938-1046"], ["35a99938-1046999", "(35) 99938-1046"], ["", ""]])
+  if (digita(entra) !== sai) { console.log("FALHA máscara:", entra, "->", digita(entra), "esperado", sai); process.exitCode = 1; }
 
 (async () => {
   const falhas = [];
