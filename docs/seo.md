@@ -24,13 +24,13 @@ Conferir: `python3 ferramentas/testes/seo.test.py` (esperado `TUDO OK`).
   `paginas.legal`), `404.html`, painel interno, e `indique-e-ganhe.html` **enquanto `VERSAO` tiver
   "rascunho"** (volta sozinha quando as regras forem aprovadas).
 
-URLs canônicas não têm `.html` nem `index.html` (o Cloudflare Pages redireciona `.html` para a forma
+URLs canônicas não têm `.html` nem `index.html` (o Cloudflare redireciona `.html` para a forma
 sem extensão). Os links internos para páginas ainda usam `.html`, para funcionar também em servidor local.
 
 ## Publicação: fazer junto com o domínio
 
 As canônicas apontam para `eecontabil.com.br`. **Publique esta mudança na mesma ocasião em que o domínio
-for conectado** ao Cloudflare Pages (passos em `infra-dominio.md`); antes disso elas apontariam para um
+for conectado** à Cloudflare (passos em `infra-dominio.md`); antes disso elas apontariam para um
 endereço que ainda não mostra o site.
 
 ## Verificações depois de publicar
@@ -46,7 +46,7 @@ endereço que ainda não mostra o site.
    `robots.txt` gerenciado barrando o `OAI-SearchBot`. Domínios novos podem vir com isso ligado.
    Depois: `curl -I -A "OAI-SearchBot" https://eecontabil.com.br/` deve dar 200 (teste só aproximado,
    o robô real é identificado também pelo IP).
-5. `/robots.txt` e `/sitemap.xml` abrem; o endereço `*.pages.dev` devolve `X-Robots-Tag: noindex`.
+5. `/robots.txt` e `/sitemap.xml` abrem; o endereço `*.workers.dev` devolve `X-Robots-Tag: noindex`.
 6. GitHub Pages: o endereço `bruques.github.io/ee-contabilidade-site/` continuará mostrando uma cópia, com
    canônica para o domínio (o `robots.txt` dali é ignorado, por estar numa subpasta). Depois do domínio
    no ar, **desligar o GitHub Pages** (Settings → Pages) para eliminar a duplicata.
@@ -97,4 +97,4 @@ precisa de LCDPR.
   sem requisitos especiais além do SEO comum.
 - [OpenAI: rastreadores](https://developers.openai.com/api/docs/bots): `OAI-SearchBot` (busca) e `GPTBot`
   (treinamento) são controlados separadamente.
-- [Cloudflare Pages: como as páginas são servidas](https://developers.cloudflare.com/pages/configuration/serving-pages/)
+- [Cloudflare Workers: como o HTML é servido](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/)

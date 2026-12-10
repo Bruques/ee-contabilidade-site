@@ -216,10 +216,10 @@ def sitemap(arquivos):
 # O painel não é bloqueado aqui de propósito: o robô precisa abrir a página para ver o noindex.
 ROBOTS = f"User-agent: *\nAllow: /\n\nSitemap: {DOMINIO}/sitemap.xml\n"
 
-# Cabeçalhos lidos pelo Cloudflare Pages: tira da busca o que não é página do site e o endereço *.pages.dev.
+# Cabeçalhos lidos pela Cloudflare: tira da busca o endereço provisório *.workers.dev e o painel.
+# Arquivos internos (docs, ferramentas, supabase) nem são publicados: veja .assetsignore.
 HEADERS = "".join(f"{caminho}\n  X-Robots-Tag: noindex\n\n" for caminho in (
-    "https://:projeto.pages.dev/*", "/docs/*", "/ferramentas/*", "/supabase/*", "/AGENTS.md", "/CLAUDE.md",
-    "/programa-indicacao/*"))
+    "https://:projeto.:conta.workers.dev/*", "/programa-indicacao/*"))
 
 
 def escrever(caminho, conteudo):

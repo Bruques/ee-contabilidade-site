@@ -1,0 +1,10 @@
+// Publicação na Cloudflare (Workers, só arquivos estáticos). Veja docs/infra-dominio.md.
+// O que NÃO vai para o ar está em .assetsignore.
+{
+  "name": "ee-contabilidade-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "not_found_handling": "404-page"
+  }
+}
