@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="painel.css?v=4">
+<link rel="stylesheet" href="painel.css?v=7">
 </head>
-<body>
+<body data-estado="deslogado">
 <header class="topo">
   <div class="largura">
     <img src="../imagens/web/logo.png" alt="E&E Contabilidade">
@@ -25,10 +25,23 @@
   </div>
 </header>
 <main class="largura">
+  <!-- Tela de login: só aparece com body[data-estado="deslogado"] (veja painel.css). O JS está em painel.js. -->
+  <section id="entrar" class="card entrar">
+    <h2>Entrar</h2>
+    <p class="sub">Acesso da equipe da E&amp;E Contabilidade.</p>
+    <form id="form-entrar">
+      <div><label for="e-email">E-mail</label><input id="e-email" name="email" type="email" autocomplete="username" required></div>
+      <div><label for="e-senha">Senha</label><input id="e-senha" name="senha" type="password" autocomplete="current-password" required></div>
+      <button class="btn forte">Entrar</button>
+      <p class="erro" id="entrar-erro" role="alert"></p>
+    </form>
+  </section>
   <div id="view"></div>
 </main>
 <dialog id="modal"></dialog>
 <div id="toast" role="status"></div>
-<script src="painel.js?v=4"></script>
+<script src="../assets/js/supabase-config.js"></script>
+<script src="dados.js?v=7"></script>
+<script src="painel.js?v=7"></script>
 </body>
 </html>
