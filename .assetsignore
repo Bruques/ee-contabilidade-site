@@ -1,0 +1,13 @@
+# Arquivos do repositório que NÃO são publicados no site.
+.git
+.gitignore
+.assetsignore
+.vscode
+.DS_Store
+.wrangler
+node_modules
+wrangler.jsonc
+ferramentas
+docs
+supabase
+*.md

@@ -1,19 +1,4 @@
-https://:projeto.pages.dev/*
-  X-Robots-Tag: noindex
-
-/docs/*
-  X-Robots-Tag: noindex
-
-/ferramentas/*
-  X-Robots-Tag: noindex
-
-/supabase/*
-  X-Robots-Tag: noindex
-
-/AGENTS.md
-  X-Robots-Tag: noindex
-
-/CLAUDE.md
+https://:projeto.:conta.workers.dev/*
   X-Robots-Tag: noindex
 
 /programa-indicacao/*

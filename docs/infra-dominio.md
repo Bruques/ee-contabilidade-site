@@ -9,7 +9,7 @@ Os acessos ficam num gerenciador de senhas e na documentação privada da pessoa
 |---|---|---|
 | Registro do domínio `eecontabil.com.br` | Registro.br | pago até 01/09/2029 |
 | DNS do domínio | **Cloudflare** (conta nova do escritório) | ativo desde 09/12/2026; servidores `autumn` e `trevor` |
-| Site | planejado: **Cloudflare Pages**, a partir do GitHub | ainda não conectado; hoje está no GitHub Pages |
+| Site | **Cloudflare Workers** (arquivos estáticos), a partir do GitHub | ainda não conectado; hoje está no GitHub Pages |
 | Automações | planejado: Cloudflare Pages em `sistema.eecontabil.com.br` | repositório privado separado |
 | Banco e login | Supabase | pronto, veja `docs/supabase.md` |
 | E-mail profissional | **outro domínio** (`eecontabilidade.com.br`), fora do escritório | não mexer; veja abaixo |
@@ -39,16 +39,21 @@ se aquele outro domínio não for renovado, o e-mail some. Solução futura: e-m
 4. **Reversão, se algo quebrar:** no Registro.br, recolocar `blair.ns.cloudflare.com` e
    `chris.ns.cloudflare.com`. A conta antiga não foi tocada.
 
-## Como publicar o site no domínio (a fazer)
+## Como publicar o site no domínio (em andamento)
 
-1. Cloudflare → **Workers & Pages** → criar projeto **Pages** conectado ao repositório do GitHub
-   (que está na conta pessoal do desenvolvedor, por decisão provisória).
-2. Build: sem comando de build; diretório de saída: a raiz do repositório.
-3. Em **Custom domains**, adicionar `eecontabil.com.br` e `www.eecontabil.com.br`. A Cloudflare ajusta o
-   DNS; remova antes os `A`/`AAAA` antigos de `@` (eles apontam para uma página estacionada).
-4. Conferir `https://eecontabil.com.br`, `https://www...` e, **de novo**, `https://app.eecontabil.com.br`.
-5. Só publicar a página Indique e Ganhe depois da revisão das donas e do jurídico.
-6. Seguir as verificações de `seo.md` (redirecionamento do `www`, 404, bloqueio de robôs, Search Console).
+Usa **Cloudflare Workers com arquivos estáticos** (o fluxo que o painel oferece hoje), não o Pages.
+Configuração em `wrangler.jsonc`; o que **não** vai ao ar está em `.assetsignore` (ao criar pasta ou
+arquivo interno na raiz, inclua lá).
+
+1. Cloudflare → **Compute → Workers & Pages → Create application → From Git repository**.
+2. Nome do projeto `ee-contabilidade-site` (igual ao `name` do `wrangler.jsonc`); sem build command;
+   deploy command `npx wrangler deploy`; branch `main`.
+3. Testar o endereço `*.workers.dev` (ele responde `noindex`).
+4. DNS: apagar só os registros `A`/`AAAA` antigos de `@`. **Nunca o `app`.**
+5. No projeto: **Settings → Domains & Routes → Add → Custom domain**: `eecontabil.com.br` e `www`.
+6. Conferir o site e, **de novo**, `https://app.eecontabil.com.br`. Depois, seguir `seo.md`.
+
+O repositório está na conta pessoal do desenvolvedor (decisão de 09/12/2026).
 
 ## Contas e quem é dono de quê
 
