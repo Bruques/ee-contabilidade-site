@@ -7,10 +7,12 @@ Este arquivo guarda os textos. O visual fica em:
   layout.py  — cabeçalho, rodapé, ícones e peças comuns
   home.py    — página inicial
   paginas.py — conteúdos, artigos e páginas legais
+  indicacao.py + regras_indicacao.py — página pública do Indique e Ganhe e suas regras
 """
 from pathlib import Path
 
 import home
+import indicacao
 import paginas
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -174,7 +176,8 @@ LEGAL_PRIV = [
     ("Quem somos", "<p>Este site é mantido pela E&amp;E Contabilidade, em Bom Repouso - MG. <span class=\"todo\">[TODO: razão social, CNPJ e endereço]</span></p>"),
     ("Quais dados coletamos", "<p>Ao preencher o formulário de contato, coletamos nome, telefone/WhatsApp, e-mail, assunto e a mensagem enviada. Não coletamos dados sensíveis por meio do site.</p>"),
     ("Para que usamos", "<p>Usamos esses dados apenas para responder ao seu contato e prestar informações sobre nossos serviços. A base legal é o seu consentimento (LGPD, art. 7º, I), que pode ser retirado a qualquer momento.</p>"),
-    ("Compartilhamento e armazenamento", "<p>Não vendemos dados. Eles podem ser tratados por prestadores que apoiam o envio e o armazenamento das mensagens, sob obrigações de confidencialidade. Mantemos os dados pelo tempo necessário para o atendimento e para cumprir obrigações legais. <span class=\"todo\">[TODO: informar ferramentas utilizadas]</span></p>"),
+    ("Compartilhamento e armazenamento", "<p>Não vendemos dados. Eles podem ser tratados por prestadores que apoiam o envio e o armazenamento das mensagens, sob obrigações de confidencialidade. Mantemos os dados pelo tempo necessário para o atendimento e para cumprir obrigações legais.</p><p>Ferramentas que apoiam o site: Cloudflare (hospedagem e rede) e, para o programa Indique e Ganhe, Supabase (banco de dados, com servidores em São Paulo). <span class=\"todo\">[TODO: confirmar a lista final de ferramentas e a região do banco antes de publicar]</span></p>"),
+    ("Programa Indique e Ganhe", "<p>Se você usa o formulário do programa de indicação, coletamos: <strong>de quem indica</strong>, nome, telefone/WhatsApp e, se informada, a chave Pix; <strong>da pessoa indicada</strong>, nome, telefone, serviço de interesse e a observação que for escrita. Esses dados são recebidos de quem indicou, que declara ter a autorização da pessoa indicada.</p><p>Usamos os dados para entrar em contato com a pessoa indicada, identificar quem indicou e pagar a recompensa. A pessoa indicada pode pedir a qualquer momento que o contato pare e que os dados dela sejam apagados. A chave Pix é confirmada com você antes de qualquer pagamento.</p><p>Guardamos os dados enquanto o programa durar para você e, no caso de indicações que não resultarem em contratação, por <span class=\"todo\">[TODO: definir prazo, sugestão de 12 meses]</span>, com apagamento depois disso. Base legal: <span class=\"todo\">[TODO: revisão jurídica da base legal para o indicador e para o indicado]</span>. O acesso a esses dados é restrito à equipe da E&amp;E, com login.</p>"),
     ("Seus direitos", "<p>Você pode solicitar confirmação de tratamento, acesso, correção, anonimização, portabilidade, eliminação dos dados e revogação do consentimento, conforme o art. 18 da LGPD. <span class=\"todo\">[TODO: canal do encarregado / e-mail de contato]</span></p>"),
     ("Cookies e estatísticas", "<p>Este site não utiliza cookies de rastreamento próprios. <span class=\"todo\">[TODO: atualizar caso sejam adicionadas ferramentas de análise ou publicidade]</span></p>"),
     ("Atualizações", "<p>Esta política pode ser atualizada. A versão vigente estará sempre nesta página.</p>"),
@@ -182,6 +185,7 @@ LEGAL_PRIV = [
 LEGAL_TERMOS = [
     ("Uso do site", "<p>Ao navegar neste site, você concorda com estes termos. O site apresenta os serviços da E&amp;E Contabilidade e conteúdos informativos sobre temas contábeis e tributários.</p>"),
     ("Caráter informativo", "<p>Os conteúdos têm finalidade informativa e não substituem a análise do caso concreto por um profissional habilitado. A legislação tributária muda com frequência.</p>"),
+    ("Programa Indique e Ganhe", "<p>A participação no programa de indicação segue as regras publicadas na página <a href=\"indique-e-ganhe.html\">Indique e Ganhe</a>, na versão vigente na data da indicação.</p>"),
     ("Propriedade intelectual", "<p>Textos, marca, logotipo e demais elementos do site pertencem à E&amp;E Contabilidade ou são usados com autorização, sendo vedada a reprodução sem permissão.</p>"),
     ("Links e disponibilidade", "<p>O site pode conter links para serviços de terceiros, pelos quais não nos responsabilizamos. Podemos alterar ou suspender o site a qualquer momento.</p>"),
     ("Foro", "<p><span class=\"todo\">[TODO: definir foro e demais cláusulas com assessoria jurídica]</span></p>"),
@@ -200,4 +204,5 @@ if __name__ == "__main__":
         escrever(f'conteudos/{a["slug"]}.html', paginas.artigo(a, POR_SLUG))
     escrever("privacidade.html", paginas.legal("privacidade.html", "Política de Privacidade", "Como a E&E Contabilidade trata os dados pessoais coletados neste site, conforme a LGPD.", LEGAL_PRIV))
     escrever("termos.html", paginas.legal("termos.html", "Termos de Uso", "Termos de uso do site da E&E Contabilidade.", LEGAL_TERMOS))
+    escrever("indique-e-ganhe.html", indicacao.pagina())
     print("Páginas geradas em", RAIZ)

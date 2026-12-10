@@ -43,10 +43,11 @@ def ancora(texto):
     return re.sub(r"[^a-z0-9]+", "-", simples).strip("-")
 
 
-def topo(linhas, rotulo, trilha, lead="", imagem="", root="", extra=""):
-    """Abertura escura das páginas internas."""
+def topo(linhas, rotulo, trilha, lead="", imagem="", root="", extra="", acoes=""):
+    """Abertura escura das páginas internas. `acoes` é HTML opcional (botões) logo abaixo do resumo."""
     foto = (f'<img class="top-bg" src="{root}imagens/web/{imagem}" alt="" fetchpriority="high">' if imagem else "")
     resumo = f'<p class="top-lead" data-intro>{lead}</p>' if lead else ""
+    botoes = f'<div class="actions" data-intro>{acoes}</div>' if acoes else ""
     caminho = " <span aria-hidden=\"true\">/</span> ".join(trilha)
     return f'''<section class="panel top {extra}" id="inicio">
   <div class="panel-inner">
@@ -57,6 +58,7 @@ def topo(linhas, rotulo, trilha, lead="", imagem="", root="", extra=""):
       <p class="eyebrow" data-intro>{rotulo}</p>
       {titulo(linhas, "h1", "display")}
       {resumo}
+      {botoes}
     </div>
   </div>
 </section>'''

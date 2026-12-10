@@ -131,7 +131,7 @@ def rodape(root="", home=False):
   <div class="footer-cols">
     <div><h2>E&amp;E</h2><ul><li><a href="{l("#sobre")}">Quem somos</a></li><li><a href="{l("#equipe")}">Equipe</a></li><li><a href="{l("#aplicativo")}">Aplicativo</a></li><li><a href="{l("conteudos/index.html")}">Conteúdos</a></li></ul></div>
     <div><h2>Serviços</h2><ul>{servicos}</ul></div>
-    <div><h2>Informação</h2><ul><li><a href="{l("#reforma")}">Reforma Tributária</a></li><li><a href="{l("privacidade.html")}">Política de Privacidade</a></li><li><a href="{l("termos.html")}">Termos de Uso</a></li></ul></div>
+    <div><h2>Informação</h2><ul><li><a href="{l("#reforma")}">Reforma Tributária</a></li><li><a href="{l("indique-e-ganhe.html")}">Indique e Ganhe</a></li><li><a href="{l("privacidade.html")}">Política de Privacidade</a></li><li><a href="{l("termos.html")}">Termos de Uso</a></li></ul></div>
     <div><h2>Escritórios</h2><ul><li>Bom Repouso - MG</li><li>Bueno Brandão - MG</li></ul></div>
   </div>
   <div class="footer-bottom">
@@ -141,7 +141,7 @@ def rodape(root="", home=False):
 </footer>'''
 
 
-def documento(titulo_pagina, descricao, corpo, root="", home=False, atual="", classe="", ld=""):
+def documento(titulo_pagina, descricao, corpo, root="", home=False, atual="", classe="", ld="", scripts=""):
     dados = f'<script type="application/ld+json">{ld}</script>' if ld else ""
     return f'''<!doctype html>
 <html lang="pt-BR" class="no-js">
@@ -176,6 +176,7 @@ def documento(titulo_pagina, descricao, corpo, root="", home=False, atual="", cl
 <script src="{root}assets/vendor/gsap.min.js"></script>
 <script src="{root}assets/js/site.js"></script>
 <script src="{root}assets/js/motion.js"></script>
+{scripts}
 <script>document.getElementById("ano").textContent = new Date().getFullYear();</script>
 </body>
 </html>

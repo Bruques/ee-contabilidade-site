@@ -5,14 +5,19 @@ Leia antes de mexer. Textos em português do Brasil.
 ## O que é
 Site institucional estático de um escritório de contabilidade rural (Bom Repouso e Bueno
 Brandão, MG). HTML, CSS e JavaScript puro; um gerador em Python (só biblioteca padrão).
-Sem npm, framework ou backend. Publicado pelo GitHub Pages a partir da `main`:
-https://bruques.github.io/ee-contabilidade-site/
+Sem npm nem framework. O único "backend" é o Supabase (banco e login), usado pelo programa de
+indicação. Publicado pelo GitHub Pages a partir da `main`: https://bruques.github.io/ee-contabilidade-site/
+(o domínio próprio `eecontabil.com.br` já está na Cloudflare, mas o site ainda não foi conectado a ele).
+
+**Documentação detalhada em `docs/`:** `arquitetura.md` (mapa geral e estado atual), `supabase.md`
+(banco, segurança, testes), `infra-dominio.md` (domínio, DNS, hospedagem, o que NÃO quebrar) e
+`revisao-programa-indicacao.md` (decisões pendentes das donas).
 
 **Este repositório é público e o que está na `main` vai para o ar.** Não coloque aqui dados de
 clientes, senhas, chaves ou informações internas.
 
 ## Regra mais importante: páginas geradas
-`index.html`, `privacidade.html`, `termos.html` e tudo em `conteudos/` são **gerados**.
+`index.html`, `privacidade.html`, `termos.html`, `indique-e-ganhe.html` e tudo em `conteudos/` são **gerados**.
 Não edite esses HTML à mão: a próxima geração apaga a mudança. Edite o gerador e rode, na raiz:
 
     python3 ferramentas/gerar_paginas.py
@@ -24,6 +29,11 @@ Faça commit do gerador **e** do HTML gerado.
 | Artigos, assuntos do atendimento, textos legais | `ferramentas/gerar_paginas.py` |
 | Página inicial | `ferramentas/home.py` |
 | Hub de conteúdos, artigo e página legal | `ferramentas/paginas.py` |
+| Página pública Indique e Ganhe (formulário e estrutura) | `ferramentas/indicacao.py` |
+| **Texto das regras** do programa e versão (`VERSAO`) | `ferramentas/regras_indicacao.py` |
+| Formulário Indique e Ganhe (envio, travas, mensagens) | `assets/js/indicacao.js` (manual) |
+| URL e chave **públicas** do Supabase | `assets/js/supabase-config.js` (manual) |
+| Banco: tabelas, regras de acesso, função de envio | `supabase/schema.sql` (rodar no SQL Editor) |
 | Cabeçalho, rodapé, menu, ícones, `<head>` | `ferramentas/layout.py` |
 | Visual | `assets/css/style.css` (manual) |
 | Menu mobile, galeria, atendimento, formulário, contatos | `assets/js/site.js` (manual) |
@@ -39,21 +49,47 @@ Faça commit do gerador **e** do HTML gerado.
 - O site precisa funcionar sem JavaScript e respeitar "reduzir movimento".
 - Cores e fontes: variáveis em `:root` no `style.css`.
 
-## Programa de indicação (`programa-indicacao/`)
-Painel "Indique e Ganhe", escrito à mão (fora do gerador), com `noindex` e sem link no site.
-A versão atual está na `main` desde 09/12/2026. Por ora não há banco: está planejado migrar
-para o Supabase (veja a decisão de hospedagem com a pessoa responsável).
-- Dados só no `localStorage` do navegador (chave `ee-indique-ganhe-v2`): cada computador vê os seus.
-  Não há login. Não mude o formato sem migrar (veja `normaliza` e `migra` em `painel.js`).
+## Programa de indicação
+Há duas partes que se completam. **Leia `docs/supabase.md` antes de mexer em qualquer uma.**
+
+**1. Página pública** (`indique-e-ganhe.html`, gerada): formulário + regras, indexável, com link no
+rodapé. Quem indica informa os próprios dados e os da pessoa indicada; o envio chama a função
+`enviar_indicacao()` do Supabase. O botão de enviar só liga com as duas caixas de confirmação
+marcadas. Sem `supabase-config.js` preenchido, a página mostra "cadastro indisponível".
+O texto das regras vive em `ferramentas/regras_indicacao.py` (itens `TODO` = decisões das donas).
+Ao mudar o **sentido** de uma regra, aumente `VERSAO`: o banco guarda qual versão cada pessoa aceitou.
+
+**2. Painel interno** (`programa-indicacao/`, escrito à mão, fora do gerador): `noindex` e sem link no
+site. **Hoje ainda guarda tudo no `localStorage`** (chave `ee-indique-ganhe-v2`), sem login: cada
+computador vê só os seus dados. Está **planejada** a migração para o Supabase (login único da equipe).
+Até lá, indicações do formulário público ficam no banco e **não aparecem no painel**.
+- Não mude o formato do `localStorage` sem migrar (veja `normaliza` e `migra` em `painel.js`).
 - Recompensa: valor integral do 1º honorário pago pelo indicado.
 - Ao alterar `painel.js` ou `painel.css`, aumente o `?v=` no `index.html` da pasta.
+
+**Regras de segurança (inegociáveis):** o visitante nunca lê nem altera tabelas, só chama
+`enviar_indicacao()`; nenhuma chave `service_role`/secret no repositório; cadastro público de usuários
+do Supabase desligado; nome e Pix de quem já existe nunca são sobrescritos por envio público.
+
+## Testes
+| O quê | Comando |
+|---|---|
+| Script do formulário (sem rede) | `node ferramentas/testes/form_indicacao.test.js` |
+| Segurança e validações do banco (rede) | `bash supabase/testar.sh` (`--gravar` grava 1 linha de teste; apague depois) |
+
+Rode os dois ao mexer em `indicacao.js`, `indicacao.py` ou `schema.sql`. Esperado: `OK` e `TUDO OK`.
 
 ## Rodar e conferir
     python3 -m http.server 8000 --bind 127.0.0.1
 
-Não há testes automáticos. Confira no navegador, em largura de computador e de celular.
+Além dos testes acima, confira no navegador, em largura de computador e de celular. Para tirar print
+com Chrome headless use `--force-prefers-reduced-motion`, senão as animações escondem o texto.
 
 ## Cuidados
 - Confira a branch atual antes de editar.
 - Não faça commit, push ou merge sem a pessoa pedir: um push na `main` publica o site.
 - As ferramentas internas (automações) ficam em outro projeto, não aqui.
+- **Não mexa no registro DNS `app.eecontabil.com.br`**: é um sistema em uso das donas (veja
+  `docs/infra-dominio.md`).
+- Textos legais e regras do programa são rascunho: não afirme regra legal (LGPD, CRC/CFC, tributária)
+  sem fonte; deixe como `TODO` para revisão jurídica.
